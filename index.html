@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Phone Practice Lab – Cab & Food Ordering Simulator</title>
+<style>
+:root{--ink:#1b1f23;--mut:#6b7280;--line:#e5e7eb;--bg:#f3f4f6;--pink:#ff3d71}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Devanagari",sans-serif;color:var(--ink);background:var(--bg);display:flex;flex-direction:column;height:100dvh;overflow:hidden}
+button{font:inherit;cursor:pointer}
+#top{display:flex;align-items:center;gap:8px;padding:8px 12px;background:#fff;border-bottom:1px solid var(--line);min-height:54px;flex:none}
+#top .ttl{flex:1;font-weight:700;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tb{border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 12px;font-weight:600}
+#view{flex:1;min-height:0;overflow:auto}
+.wrap{max-width:900px;margin:0 auto;padding:18px 14px 40px}
+h1{margin:6px 0 6px;font-size:26px}.lead{color:var(--mut);margin:0 0 16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.tile{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;text-align:left;display:flex;gap:12px;align-items:center}
+.tile:active{transform:scale(.98)}
+.tile .ic{width:54px;height:54px;border-radius:14px;display:grid;place-items:center;font-size:28px;flex:none}
+.tile b{display:block;font-size:17px}.tile small{color:var(--mut);display:block}
+.sec{margin:22px 0 8px;font-weight:700;color:var(--mut);font-size:13px;text-transform:uppercase;letter-spacing:.05em}
+.note{background:#fff8e1;border:1px solid #fde68a;border-radius:12px;padding:10px 12px;font-size:14px;margin-top:20px}
+.seg{display:flex;background:#e5e7eb;border-radius:12px;padding:4px;margin:8px 0 14px}
+.seg button{flex:1;border:0;background:none;padding:10px;border-radius:9px;font-weight:600}
+.seg button.on{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.sc{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:10px;display:flex;gap:12px;align-items:center}
+.sc .e{font-size:28px}.sc .m{flex:1;min-width:0}.sc small{color:var(--mut);display:block}
+.go{background:#111;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-weight:700}
+.lv{font-size:12px;border-radius:99px;padding:2px 8px;background:#e0f2fe;color:#075985;margin-left:6px}
+/* stage */
+.stage{height:100%;display:flex;gap:18px;justify-content:center;align-items:stretch;padding:12px}
+.phone{position:relative;width:390px;max-width:100%;background:#fff;border-radius:30px;border:9px solid #111;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 12px 40px rgba(0,0,0,.25);flex:none}
+.phone.shake{animation:shake .35s}
+@keyframes shake{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
+.sb{display:flex;justify-content:space-between;align-items:center;font-size:12px;padding:3px 14px;background:#111;color:#fff;flex:none}
+.sb em{font-style:normal;background:#ff3d71;border-radius:99px;padding:0 8px;font-weight:700;font-size:10px;letter-spacing:.05em}
+.app{flex:1;min-height:0;position:relative;display:flex;flex-direction:column;background:#fff}
+.scr{flex:1;min-height:0;display:flex;flex-direction:column;overflow-y:auto}
+.coach{width:340px;max-width:100%;background:#fff;border-radius:20px;border:1px solid var(--line);padding:14px;align-self:flex-start;box-shadow:0 4px 18px rgba(0,0,0,.08);flex:none}
+.coach .ch{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.pill{background:#eef2ff;color:#3730a3;border-radius:99px;padding:2px 10px;font-size:13px;font-weight:700}
+.bar{height:6px;background:#e5e7eb;border-radius:9px;overflow:hidden;margin:6px 0 10px}.bar i{display:block;height:100%;background:#22c55e}
+.goal{font-size:13px;color:var(--mut);margin-bottom:8px}
+.msg{background:#f0fdf4;border:1px solid #bbf7d0;border-radius:14px;padding:12px;font-size:17px;font-weight:600;line-height:1.35}
+.msg.free{background:#f8fafc;border-color:#e2e8f0;font-weight:500;color:#475569}
+.msg.win{background:#fefce8;border-color:#fde68a}
+.cb{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.cb button{border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 10px;font-size:14px;font-weight:600}
+.cb button.pri{background:#111;color:#fff;border-color:#111}
+@media(max-width:820px){
+ .stage{flex-direction:column;padding:0;gap:0;align-items:stretch}
+ .phone{width:100%;border:0;border-radius:0;flex:1;min-height:0;box-shadow:none}
+ .coach{width:100%;border-radius:18px 18px 0 0;align-self:stretch;max-height:42vh;overflow:auto;padding:10px 12px}
+ .msg{font-size:16px}
+}
+.hl{outline:3px solid var(--pink)!important;outline-offset:2px;animation:pulse 1.1s infinite;position:relative;z-index:3;border-radius:10px}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,61,113,.6)}100%{box-shadow:0 0 0 14px rgba(255,61,113,0)}}
+#ptoast{position:absolute;left:10px;right:10px;top:8px;z-index:50;background:#111;color:#fff;border-radius:12px;padding:10px 12px;font-size:14px;opacity:0;transform:translateY(-10px);transition:.2s;pointer-events:none}
+#ptoast.show{opacity:1;transform:none}#ptoast.bad{background:#b91c1c}
+/* ===== in-app UI (themes via vars) ===== */
+.phone{--h:#fff;--hi:#111;--b:#111;--bi:#fff;--d:#111}
+.ah{display:flex;align-items:center;gap:10px;padding:12px 14px;background:var(--h);color:var(--hi);font-size:17px;flex:none}
+.ah.l{background:#fff;color:var(--ink);border-bottom:1px solid var(--line)}
+.ah .sp{flex:1}.ah [data-act]{cursor:pointer;font-size:20px}
+.logo{font-weight:800}
+.mapbox{position:relative;flex:1;min-height:140px;background:#e9eee7;overflow:hidden}
+.mapbox.s{flex:none;height:150px}.mapbox svg{width:100%;height:100%;display:block;position:absolute;inset:0}
+.panel{padding:12px 14px 8px;background:#fff;flex:none}
+.where{display:flex;gap:10px;align-items:center;background:#f3f4f6;border-radius:12px;padding:14px;font-weight:700;font-size:17px;cursor:pointer}
+.where .now{margin-left:auto;background:#fff;border-radius:99px;padding:3px 10px;font-size:13px}
+.chipsr{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.chipsr div{border:1px solid var(--line);border-radius:99px;padding:6px 12px;font-size:14px;background:#fff}
+.tiles{display:flex;gap:8px;margin-top:10px}
+.tiles div{flex:1;text-align:center;background:#f6f6f6;border-radius:12px;padding:8px 2px;font-size:13px;font-weight:600}.tiles i{display:block;font-style:normal;font-size:24px}
+.nav{display:flex;border-top:1px solid var(--line);flex:none;background:#fff}
+.nav div{flex:1;text-align:center;padding:8px 0;font-size:12px;color:var(--mut);cursor:pointer}.nav div.on{color:var(--ink);font-weight:800}
+.nav i{display:block;font-style:normal;font-size:18px}
+.fld{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line);cursor:pointer}
+.fld small{display:block;color:var(--mut);font-size:12px}.fld input{flex:1;border:0;outline:0;font:inherit;font-weight:600;min-width:0;padding:4px 0}
+.dot{width:12px;height:12px;border-radius:50%;flex:none}.dot.g{background:#16a34a}.dot.r{background:#dc2626;border-radius:3px}
+.li{display:flex;gap:12px;align-items:center;padding:12px 14px;border-bottom:1px solid #f1f1f1;cursor:pointer}
+.li .e{font-size:22px;width:38px;height:38px;display:grid;place-items:center;background:#f3f4f6;border-radius:50%;flex:none}
+.li small{display:block;color:var(--mut);font-size:13px}.li .m{flex:1;min-width:0}
+.ride{display:flex;gap:12px;align-items:center;padding:10px 14px;margin:6px 10px;border:2px solid var(--line);border-radius:14px;cursor:pointer}
+.ride.sel{border-color:var(--d);background:#fafafa}.ride i{font-style:normal;font-size:30px}.ride .m{flex:1}.ride small{display:block;color:var(--mut);font-size:12px}
+.sheetbox{border-top-left-radius:18px;border-top-right-radius:18px;box-shadow:0 -4px 16px rgba(0,0,0,.12);display:flex;flex-direction:column;flex:1;min-height:0;background:#fff;margin-top:-14px;position:relative}
+.sheetbox h4{margin:12px 14px 4px}
+.payrow{display:flex;justify-content:space-between;padding:12px 14px;border-top:1px solid var(--line);cursor:pointer;font-weight:600;flex:none}
+.big{margin:8px 12px 12px;padding:15px;border:0;border-radius:14px;background:var(--b);color:var(--bi);font-weight:800;font-size:18px;flex:none;cursor:pointer;text-align:center;display:block;width:calc(100% - 24px)}
+.big.red{background:#dc2626;color:#fff}.big.gray{background:#f3f4f6;color:var(--ink)}.big.dark{background:#111;color:#fff}.big.grn{background:#16a34a;color:#fff}
+.card{margin:10px 12px;border:1px solid var(--line);border-radius:14px;padding:12px;background:#fff}
+.drv{display:flex;gap:12px;align-items:center}.av{width:52px;height:52px;border-radius:50%;background:#e5e7eb;display:grid;place-items:center;font-size:28px;flex:none}
+.plate{display:inline-block;border:2px solid #111;border-radius:8px;padding:3px 10px;font-weight:800;letter-spacing:.08em;background:#fde047;cursor:pointer;margin-top:4px}
+.plate.ok{background:#bbf7d0}
+.otp{display:flex;justify-content:space-between;align-items:center;background:#111;color:#fff;border-radius:12px;padding:10px 14px;margin-top:10px}
+.otp b{font-size:26px;letter-spacing:.25em}
+.acts{display:flex;gap:6px;padding:0 12px 6px;flex:none}
+.acts div{flex:1;text-align:center;border:1px solid var(--line);border-radius:12px;padding:8px 2px;font-size:13px;font-weight:600;cursor:pointer;background:#fff}.acts i{display:block;font-style:normal;font-size:20px}
+.banner{padding:10px 14px;font-weight:700;background:#ecfdf5;color:#065f46;flex:none}.banner.w{background:#fef2f2;color:#991b1b}
+.shade{position:absolute;inset:0;background:rgba(0,0,0,.45);z-index:20}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:20px 20px 0 0;padding:16px;z-index:21;max-height:84%;overflow:auto}
+.sheet h3{margin:0 0 8px}.sheet .opt{border:1px solid var(--line);border-radius:12px;padding:12px;margin:8px 0;cursor:pointer;font-weight:600;display:flex;gap:8px;justify-content:space-between}
+.sheet .opt.sel{border-color:#111;background:#f3f4f6}
+.warn{background:#fef2f2;color:#991b1b;border-radius:10px;padding:10px;font-size:14px;margin:8px 0}
+.ok{background:#ecfdf5;color:#065f46;border-radius:10px;padding:10px;font-size:14px;margin:8px 0}
+.cent{text-align:center;padding:26px 18px}.cent .big-e{font-size:56px}
+.pbar{height:6px;background:#e5e7eb;border-radius:9px;overflow:hidden;margin:10px 0}.pbar i{display:block;width:40%;height:100%;background:var(--d);animation:slide 1.4s infinite}
+@keyframes slide{0%{margin-left:-40%}100%{margin-left:100%}}
+.row{display:flex;justify-content:space-between;padding:4px 0}.row.t{font-weight:800;border-top:1px dashed var(--line);margin-top:4px;padding-top:8px}
+.stars{display:flex;gap:6px;justify-content:center;font-size:34px;margin:8px 0}.stars span{cursor:pointer;opacity:.35}.stars span.on{opacity:1}
+.lnk{color:#2563eb;text-decoration:underline;text-align:center;padding:8px;cursor:pointer;font-size:14px}
+.bubble{background:#fffbeb;border:1px solid #fde68a;border-radius:12px;padding:10px;margin:10px 12px;font-size:14px}
+.tabs3{display:flex;background:#fff;border-bottom:1px solid var(--line);flex:none}
+.tabs3 div{flex:1;text-align:center;padding:10px 0;font-weight:700;border-bottom:3px solid transparent;cursor:pointer}
+.tabs3 div.on{border-color:var(--d)}
+.pinbox{border:2px dashed var(--d);border-radius:12px;padding:8px 12px;margin-top:10px;display:flex;justify-content:space-between;align-items:center}
+.pinbox b{font-size:26px;letter-spacing:.25em}
+.sk-ola .ah{background:#121212;color:#fff}.sk-ola .ride.sel{border-color:#9ccc1a;background:#f6fbe6}
+.sk-rapido .ah{background:#ffcc00;color:#111}.sk-rapido .ride.sel{border-color:#111}
+/* food */
+.fsearch{margin:10px 12px;background:#f3f4f6;border-radius:12px;padding:12px;color:var(--mut)}
+.circ{display:flex;gap:12px;padding:0 12px 8px;overflow-x:auto}.circ div{text-align:center;font-size:12px;flex:none}.circ i{display:grid;place-items:center;width:58px;height:58px;border-radius:50%;background:#fff3e0;font-style:normal;font-size:28px}
+.chips{display:flex;gap:8px;padding:0 12px 8px;overflow-x:auto}.chips span{white-space:nowrap;border:1px solid var(--line);border-radius:99px;padding:5px 12px;font-size:13px}
+.swc{margin:8px 12px;border-radius:16px;overflow:hidden;border:1px solid var(--line);cursor:pointer}
+.swc .im{height:110px;background:linear-gradient(135deg,#ffedd5,#fed7aa);display:grid;place-items:center;font-size:54px;position:relative}
+.swc .rib{position:absolute;left:0;bottom:0;right:0;background:linear-gradient(transparent,rgba(0,0,0,.7));color:#fff;font-weight:800;padding:14px 10px 6px;font-size:14px;text-align:left}
+.swc .tx{padding:8px 12px}.swc small{display:block;color:var(--mut)}
+.zmc{display:flex;gap:12px;margin:8px 12px;border-bottom:1px solid var(--line);padding-bottom:10px;cursor:pointer}
+.zmc .pic{width:84px;height:84px;border-radius:14px;background:#fee2e2;display:grid;place-items:center;font-size:42px;flex:none}
+.zmc small{display:block;color:var(--mut);font-size:13px}.zmc .of{color:#2563eb;font-weight:700;font-size:13px}
+.rat{display:inline-block;background:#267e3e;color:#fff;border-radius:6px;padding:0 6px;font-size:12px;font-weight:700}
+.mi{display:flex;gap:10px;padding:12px 14px;border-bottom:1px solid #f1f1f1;align-items:center}.mi .m{flex:1}.mi small{display:block;color:var(--mut);font-size:13px}
+.vg{display:inline-block;width:12px;height:12px;border:2px solid #16a34a;border-radius:3px;position:relative;margin-right:4px;vertical-align:-1px}.vg:after{content:"";position:absolute;inset:2px;border-radius:50%;background:#16a34a}
+.add{border:1.5px solid #cfd2d6;color:#16a34a;background:#fff;font-weight:800;border-radius:10px;padding:6px 18px;min-width:84px;box-shadow:0 2px 6px rgba(0,0,0,.08)}
+.sk-zomato .add{border-color:#e23744;color:#e23744;background:#fff5f5}
+.step{display:flex;align-items:center;border:1.5px solid #cfd2d6;border-radius:10px;overflow:hidden;color:#16a34a;font-weight:800;background:#fff}.sk-zomato .step{color:#e23744;border-color:#e23744}.step span{padding:6px 12px;cursor:pointer}.step b{padding:6px 6px;min-width:22px;text-align:center}
+.cartbar{position:absolute;left:10px;right:10px;bottom:56px;background:var(--b);color:var(--bi);border-radius:14px;padding:13px 14px;font-weight:800;display:flex;justify-content:space-between;cursor:pointer;z-index:4}
+.cartbar.nonav{bottom:12px}
+.tl{display:flex;margin:12px 14px}.tl div{flex:1;text-align:center;font-size:12px;color:var(--mut)}.tl i{display:block;width:22px;height:22px;border-radius:50%;background:#e5e7eb;margin:0 auto 4px;line-height:22px;font-style:normal;color:#fff;font-size:12px}.tl .on{color:var(--ink);font-weight:700}.tl .on i{background:#16a34a}
+.etab{background:#111;color:#fff;margin:10px 12px 0;border-radius:14px;padding:12px 14px;font-weight:800;font-size:18px}.etab.w{background:#b91c1c}
+.call{position:absolute;inset:0;background:#0f172a;color:#fff;z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;gap:12px}
+.call .bubble{color:#111;text-align:left;margin:0}
+.call button{border:0;border-radius:99px;padding:14px 26px;font-weight:800;font-size:16px;width:100%}
+.free{display:inline-block;background:#dcfce7;color:#166534;border-radius:99px;padding:2px 10px;font-size:12px;font-weight:700;margin-top:4px}
+.pol{font-size:12px;color:#6b7280;background:#f9fafb;border-radius:10px;padding:8px 10px;margin:10px 12px}
+.chat{display:flex;flex-direction:column;gap:8px;padding:12px}.chat .bot{background:#f3f4f6;border-radius:14px;padding:10px 12px;max-width:85%}
+</style></head><body>
+<header id="top"></header>
+<main id="view"></main>
+<script>
+/* ============ DATA ============ */
+const PLACES=[{n:'City Hospital',s:'Civil Lines · 4.2 km',e:'🏥'},{n:'Railway Station',s:'Main Road · 6 km',e:'🚉'},{n:'Sunrise Mall',s:'Sector 9 · 3 km',e:'🛍️'},{n:'Home (Saved)',s:'Green Apartments · 8 km',e:'🏠'}];
+const PICKS=[{n:'Gate 2, Green Apartments',s:'Your exact spot',e:'📍'},{n:'Sector 5 Main Road',s:'Busy road · 300 m from your gate',e:'🛣️',bad:1},{n:'Metro Station Gate 1',s:'500 m away',e:'🚇'}];
+const mk=(id,n,e,p,t,d,veh,vt)=>({id,n,e,p,t,d,veh,vt});
+const APPS={
+ ola:{type:'cab',sk:'ola',name:'Ride·Green',like:'Ola',color:'#121212',ink:'#fff',dark:'#121212',ic:'#ecfccb',
+  vars:'--h:#121212;--hi:#fff;--b:#b6f23c;--bi:#111;--d:#9ccc1a',
+  f:{D:'driver',Dhi:'ड्राइवर',P:'OTP',TAB:'Your Rides',cancel:'Cancel Ride',fee:50,menu:0,vt:0,conf:0,srch:'Where to?',plan:'Search destination',
+     bookTpl:r=>'Book '+r.n,waiver:'Request cancellation fee waiver',
+     reasons:[['slow','Expected a shorter wait time'],['nocontact','Unable to contact driver'],['driverasked','Driver asked me to cancel'],['mind','Change of plans']]},
+  rides:[mk('bike','Bike','🏍️',62,3,'1 seat · Bike Taxi','Black Honda Activa'),mk('auto','Auto','🛺',118,4,'3 seats','Green-Yellow Auto'),mk('mini','Mini','🚗',182,5,'4 seats · AC hatchback','White Maruti WagonR'),mk('prime','Prime Sedan','🚘',226,6,'4 seats · AC sedan','Silver Honda City')]},
+ uber:{type:'cab',sk:'uber',name:'Ride·Black',like:'Uber',color:'#111',ink:'#fff',dark:'#111',ic:'#e5e7eb',
+  vars:'--h:#fff;--hi:#111;--b:#111;--bi:#fff;--d:#111',
+  f:{D:'driver',Dhi:'ड्राइवर',P:'PIN',TAB:'Activity',cancel:'Cancel ride',fee:30,menu:1,vt:0,conf:1,srch:'Where to?',plan:'Plan your ride',
+     bookTpl:r=>'Choose '+r.n,waiver:'Review my cancellation fee',
+     reasons:[['slow','Wait time was too long'],['nomove','Driver isn’t getting closer'],['driverasked','Driver asked me to cancel'],['mind','Changed my mind']]},
+  rides:[mk('moto','Moto','🏍️',58,3,'1 seat','Black Honda Activa'),mk('auto','Auto','🛺',121,4,'3 seats','Green-Yellow Auto'),mk('go','Go','🚗',189,4,'4 seats · AC','White Maruti Dzire'),mk('prem','Premier','🚘',241,7,'4 seats · AC · top-rated drivers','Black Toyota Etios')]},
+ rapido:{type:'cab',sk:'rapido',name:'Ride·Yellow',like:'Rapido',color:'#ffcc00',ink:'#111',dark:'#111',ic:'#fef9c3',
+  vars:'--h:#ffcc00;--hi:#111;--b:#ffcc00;--bi:#111;--d:#111',
+  f:{D:'Captain',Dhi:'कैप्टन',P:'PIN',TAB:'My Rides',cancel:'Cancel',fee:15,menu:0,vt:1,conf:0,srch:'Where are you going?',plan:'Where are you going?',
+     bookTpl:r=>'Book '+r.n,waiver:'Cancellation charge issue',
+     reasons:[['slow','Captain is taking too long'],['nomove','Captain is not moving'],['driverasked','Captain asked me to cancel'],['mind','Changed my mind']]},
+  rides:[mk('bike','Bike','🏍️',49,2,'1 seat · cheapest','Red Hero Splendor','bike'),mk('auto','Auto','🛺',112,3,'3 seats','Yellow-Black Auto','auto'),mk('eco','Cab Economy','🚗',176,5,'4 seats · AC','White Maruti Swift','cab'),mk('prem','Cab Premium','🚘',214,6,'4 seats · AC · sedan','Silver Honda City','cab')]},
+ swiggy:{type:'food',sk:'swiggy',name:'Eat·Orange',like:'Swiggy',color:'#fc8019',ink:'#fff',dark:'#9a3412',ic:'#ffedd5',
+  vars:'--h:#fff;--hi:#111;--b:#fc8019;--bi:#fff;--d:#fc8019',
+  f:{HELP:'Help',PLACE:'Proceed to Pay',sepPay:1,cartLbl:'View Cart'}},
+ zomato:{type:'food',sk:'zomato',name:'Eat·Red',like:'Zomato',color:'#e23744',ink:'#fff',dark:'#991b1b',ic:'#fee2e2',
+  vars:'--h:#fff;--hi:#111;--b:#e23744;--bi:#fff;--d:#e23744',
+  f:{HELP:'Get Support & Help',PLACE:'Place Order',sepPay:0,cartLbl:'View cart'}}
+};
+const RESTS=[
+ {n:'Sri Balaji Dhaba',e:'🍛',c:'North Indian · Thali',t:'25-30 min',r:'4.3',off:'Flat ₹50 off above ₹199',menu:[{n:'Paneer Butter Masala',p:180,d:'Creamy tomato gravy'},{n:'Butter Naan',p:40,d:'Soft tandoor bread'},{n:'Veg Biryani',p:150,d:'Served with raita'},{n:'Gulab Jamun (2 pcs)',p:60,d:'Sweet dessert'}]},
+ {n:'Pizza Corner',e:'🍕',c:'Pizza · Fast food',t:'30-35 min',r:'4.1',off:'Free delivery above ₹299',menu:[{n:'Margherita Pizza',p:199,d:'Cheese and tomato'},{n:'Garlic Bread',p:99,d:'With cheese dip'},{n:'Cold Drink',p:50,d:'300 ml'}]},
+ {n:'South Tiffin House',e:'🥞',c:'South Indian · Breakfast',t:'20-25 min',r:'4.5',off:'',menu:[{n:'Masala Dosa',p:90,d:'With sambar and chutney'},{n:'Idli (3 pcs)',p:60,d:'Soft and fluffy'},{n:'Filter Coffee',p:40,d:'Hot'}]}
+];
+const COUPONS=[{c:'WELCOME50',d:'Flat ₹50 off',min:199},{c:'FREEDEL',d:'Free delivery',min:299}];
+const ADDR=[{n:'Home',s:'Green Apartments, Sector 5'},{n:'Work',s:'Tech Park, Sector 12'}];
+const FOOD_REASONS=[['wrongorder','Placed the order by mistake'],['changed','Changed my mind'],['slowfood','Delivery is taking too long'],['other','Other']];
+
+/* ============ TEXT ============ */
+const T={
+ tapHl:{en:'👆 Please tap the glowing button.',hi:'👆 कृपया चमकते हुए बटन पर टैप करें।'},
+ noop:{en:'This button is not part of today’s practice.',hi:'यह बटन आज के अभ्यास का हिस्सा नहीं है।'},
+ chooseRide:{en:'Choose a ride first.',hi:'पहले राइड चुनें।'},
+ badExtra:{en:'⚠ Not this! Never pay more than the amount shown in the app.',hi:'⚠ यह नहीं! ऐप में दिखे पैसों से ज़्यादा कभी न दें।'},
+ badOtp:{en:'⚠ SCAM! Never tell anyone your OTP or PIN. Hang up!',hi:'⚠ धोखा! OTP या PIN किसी को न बताएँ। फ़ोन काट दें!'},
+ badOff:{en:'⚠ Don’t! Rides outside the app have no insurance, no safety and no support. Decline.',hi:'⚠ नहीं! ऐप के बाहर की राइड में बीमा, सुरक्षा या सपोर्ट नहीं होता। मना करें।'},
+ ready:{en:'Ready? Let’s begin!',hi:'तैयार? शुरू करते हैं!'}
+};
+const L={
+ title:{en:'📱 Phone Practice Lab',hi:'📱 फ़ोन प्रैक्टिस लैब'},
+ lead:{en:'Practise booking cabs and ordering food on a safe copy of the apps. No real money, no real drivers, no real orders — nothing can go wrong. Pick what you want to learn:',hi:'ऐप्स की सुरक्षित कॉपी पर कैब बुक करना और खाना ऑर्डर करना सीखें। असली पैसे, ड्राइवर या ऑर्डर नहीं — कुछ भी गलत नहीं हो सकता। चुनें क्या सीखना है:'},
+ cabs:{en:'Cab & bike rides',hi:'कैब और बाइक राइड'},food:{en:'Food ordering',hi:'खाना ऑर्डर करना'},
+ pract:{en:'Practice for apps like',hi:'इन जैसे ऐप्स के लिए अभ्यास'},
+ note:{en:'These are practice copies with made-up names, not connected to Ola, Uber, Rapido, Swiggy or Zomato. Each one follows the layout, button names and steps of the real app it is based on (checked against the apps’ help pages and guides), but small details and prices change in real apps.',hi:'ये अभ्यास वाली कॉपी हैं और इनके नाम काल्पनिक हैं; ये Ola, Uber, Rapido, Swiggy या Zomato से जुड़ी नहीं हैं। हर ऐप असली ऐप की बनावट, बटन के नाम और स्टेप्स जैसा है (ऐप्स के हेल्प पेज देखकर), पर असली ऐप में छोटी बातें और दाम बदलते रहते हैं।'},
+ guided:{en:'👆 With guide',hi:'👆 गाइड के साथ'},free:{en:'🧠 No hints (test me)',hi:'🧠 बिना मदद (परीक्षा)'},
+ prac2:{en:'Practice copy',hi:'अभ्यास वाली कॉपी'},prac3:{en:'practice',hi:'अभ्यास'},prac4:{en:'A safe practice copy that follows the real app’s steps.',hi:'असली ऐप के स्टेप्स जैसी सुरक्षित अभ्यास कॉपी।'},
+ start:{en:'Start',hi:'शुरू करें'},back:{en:'← Back',hi:'← वापस'},
+ pickScn:{en:'Pick a situation to practise',hi:'अभ्यास के लिए स्थिति चुनें'},
+ step:{en:'Step',hi:'स्टेप'},goal:{en:'Goal',hi:'लक्ष्य'},
+ hint:{en:'💡 Show hint',hi:'💡 मदद दिखाएँ'},skip:{en:'⏩ Skip wait',hi:'⏩ इंतज़ार छोड़ें'},restart:{en:'🔄 Restart',hi:'🔄 फिर से'},read:{en:'🔊 Read aloud',hi:'🔊 सुनें'},
+ menuBtn:{en:'📋 All situations',hi:'📋 सभी स्थितियाँ'},again:{en:'Practise again',hi:'फिर अभ्यास करें'},
+ freeMsg:{en:'No hints now — try it on your own! Stuck? Press “Show hint”.',hi:'अब कोई मदद नहीं — खुद कोशिश करें! अटक जाएँ तो “मदद दिखाएँ” दबाएँ।'},
+ wellDone:{en:'🎉 Well done!',hi:'🎉 शाबाश!'},
+ withHints:{en:'Try again with hints',hi:'मदद के साथ फिर करें'},noHints:{en:'Try again with NO hints',hi:'बिना मदद फिर करें'},
+ hintsUsed:{en:'Hints used',hi:'मदद ली'},wrongTaps:{en:'wrong taps',hi:'गलत टैप'}
+};
+let lang='en',mode='guided';
+const tr=o=>typeof o==='string'?o:(o[lang]||o.en);
+const l=k=>tr(L[k]);
+const x=(x,en,hi)=>({x,en,hi});
+const BAD={'pay-extra':T.badExtra,'fake-share':T.badOtp,'accept-offline':T.badOff};
+
+/* ============ SCENARIOS (built per app) ============ */
+function cabScenarios(k){
+ const A=APPS[k],f=A.f;
+ const vt=f.vt,uber=f.menu,conf=f.conf;
+ const menuStep=uber?[x('menu','Tap the three dots ⋮ at the top to open the ride menu.','ऊपर तीन बिंदु ⋮ दबाकर राइड मेन्यू खोलें।')]:[];
+ const chooseSteps=(rideEn,rideHi)=>[
+   ...(vt?[]:[x('ride:',rideEn,rideHi)]),
+   x(uber?'choose':'book','Check the price and the payment (Cash or UPI). Then tap the big button: “{BOOK}”.','किराया और पेमेंट (कैश/UPI) देखें। फिर बड़ा बटन दबाएँ: “{BOOK}”।'),
+   ...(conf?[x('confirm-pickup','The map shows where the {D} will meet you. Check the pickup point, then tap “Confirm pickup”.','नक्शा दिखाता है कि {D} आपसे कहाँ मिलेगा। पिकअप की जगह जाँचें, फिर “Confirm pickup” दबाएँ।')]:[])
+ ];
+ const S=[];
+ S.push({id:'book',e:'🚖',lv:'Easy',t:{en:'Book your first ride',hi:'पहली राइड बुक करें'},d:{en:'Choose a place, pick a vehicle, book, stay safe, pay.',hi:'जगह चुनें, गाड़ी चुनें, बुक करें, सुरक्षित रहें, भुगतान करें।'},
+  goal:{en:'Take a ride to City Hospital.',hi:'City Hospital तक की राइड लें।'},
+  steps:[
+  ...(vt?[x('vt:bike','At the top choose what you want to ride: Bike, Auto or Cab. Tap “Bike”.','ऊपर चुनें क्या चाहिए: Bike, Auto या Cab। “Bike” दबाएँ।')]:[]),
+  x('open-where','Tap the box that says “{SRCH}” to start.','“{SRCH}” वाले बॉक्स पर टैप करके शुरू करें।'),
+  x('drop:0','Choose where you want to go: tap “City Hospital”. (In the real app you can also type the name.)','जहाँ जाना है वो चुनें: “City Hospital” पर टैप करें। (असली ऐप में नाम टाइप भी कर सकते हैं।)'),
+  ...chooseSteps('Pick a vehicle. Bike and Auto cost less; a Cab has AC and costs more. Tap any one.','गाड़ी चुनें। बाइक/ऑटो सस्ते हैं; कैब में AC होता है पर महंगी है। कोई एक चुनें।'),
+  x('ev:assigned','The app is looking for a {D}. In real life this takes 1–2 minutes. Just wait. (Tap “Skip wait” to hurry.)','ऐप {D} ढूँढ रहा है। असली में 1–2 मिनट लगते हैं। बस इंतज़ार करें। (जल्दी के लिए “इंतज़ार छोड़ें”)'),
+  x('verify-plate','Found one! Note the number plate and the name. Tap the yellow plate to tick it. When the vehicle arrives, match it with the real plate.','मिल गया! नंबर प्लेट और नाम देखें। पीली प्लेट पर टैप करें। गाड़ी आने पर असली नंबर से मिलाएँ।'),
+  x('share','For safety, tap “Share trip” so your family can follow your ride.','सुरक्षा के लिए “Share trip” दबाएँ ताकि परिवार आपकी राइड देख सके।'),
+  x('share-to:','Choose a family member. They get a live link to your trip.','किसी परिवार के सदस्य को चुनें। उन्हें आपकी ट्रिप का लाइव लिंक मिलेगा।'),
+  x('ev:arrived','Wait until the {D} reaches you.','{D} के पहुँचने तक इंतज़ार करें।'),
+  x('otp-told','The {D} is here. Check the plate matches, sit inside, THEN tell him the {P}. Tap the button after telling him.','{D} पहुँच गया। प्लेट मिलाएँ, गाड़ी में बैठें, फिर {P} बताएँ। बताने के बाद बटन दबाएँ।'),
+  x('ev:ended','Enjoy the ride! Watch the vehicle move on the map.','सफ़र का आनंद लें! नक्शे पर गाड़ी चलती देखें।'),
+  x('paid-cash','You have arrived! Pay exactly the amount shown in the app. Tap the green button.','आप पहुँच गए! ऐप में दिखे उतने ही पैसे दें। हरा बटन दबाएँ।'),
+  x('star:','Rate your {D}: tap a star.','अपने {D} को रेटिंग दें: तारे पर टैप करें।'),
+  x('finish','Tap Done to finish.','पूरा करने के लिए Done दबाएँ।')],
+  win:{en:'Remember: check the plate, share your trip, tell the {P} only after you sit inside, pay only the app amount.',hi:'याद रखें: प्लेट मिलाएँ, ट्रिप शेयर करें, {P} गाड़ी में बैठकर ही बताएँ, सिर्फ़ ऐप वाला किराया दें।'}});
+ S.push({id:'cancel-search',e:'❌',lv:'Easy',t:{en:'Cancel while finding a driver',hi:'ड्राइवर ढूँढते समय कैंसल करें'},d:{en:'You changed your mind before anyone accepted.',hi:'किसी के स्वीकार करने से पहले मन बदल गया।'},
+  goal:{en:'Cancel the ride with no charge.',hi:'बिना शुल्क राइड कैंसल करें।'},noAssign:1,
+  start:(st,a)=>{st.screen='finding';st.drop=PLACES[2];st.ride=(a.f.vt?a.rides[0]:a.rides[1]).id;},
+  steps:[
+  x('cancel-finding','The app is still searching and no {D} has accepted yet. Changed your mind? Tap “{CANCELFIND}”.','ऐप अभी भी ढूँढ रहा है, किसी {D} ने स्वीकार नहीं किया। मन बदल गया? “{CANCELFIND}” दबाएँ।'),
+  x('reason:mind','The app asks why you are cancelling. Choose “{RMIND}”.','ऐप पूछता है कि आप कैंसल क्यों कर रहे हैं। “{RMIND}” चुनें।'),
+  x('cancel-confirm','It asks you to confirm. Cancelling now is free. Tap “{YES}”.','यह पक्का करने को पूछता है। अभी कैंसल करना मुफ़्त है। “{YES}” दबाएँ।'),
+  x('rebook','Done — no charge! Tap “Book again” whenever you want a ride.','हो गया — कोई शुल्क नहीं! राइड चाहिए तो “Book again” दबाएँ।')],
+  win:{en:'Cancelling while the app is still searching is free. Cancel quickly if you change your mind.',hi:'ऐप के ढूँढते समय कैंसल करना मुफ़्त है। मन बदले तो जल्दी कैंसल करें।'}});
+ S.push({id:'cancel-assigned',e:'⚠️',lv:'Medium',t:{en:'Cancel after a driver is assigned',hi:'ड्राइवर मिलने के बाद कैंसल करें'},d:{en:'Learn about the cancellation fee.',hi:'कैंसल करने के शुल्क के बारे में जानें।'},
+  goal:{en:'Cancel and understand the fee.',hi:'कैंसल करें और शुल्क समझें।'},noArrive:1,
+  start:(st,a)=>{st.screen='assigned';st.drop=PLACES[1];st.ride=(a.f.vt?a.rides[1]:a.rides[2]).id;st.vt=a.f.vt?a.rides[1].vt:st.vt;st.eta=3;st.minutes=6;},
+  steps:[
+  ...menuStep,
+  x('cancel','The {D} was assigned 6 minutes ago and is still on the way. Tap “{CANCEL}”. Careful: after about 5 minutes a fee can apply.','{D} को 6 मिनट पहले असाइन किया गया था और अभी रास्ते में है। “{CANCEL}” दबाएँ। ध्यान दें: करीब 5 मिनट बाद शुल्क लग सकता है।'),
+  x('reason:mind','The app asks why. Choose “{RMIND}”. Then read the red fee message.','ऐप कारण पूछता है। “{RMIND}” चुनें। फिर लाल शुल्क संदेश पढ़ें।'),
+  x('cancel-confirm','The exact fee (₹{FEE}) is shown BEFORE you confirm. You can tap “{NO}” to keep the ride, or “{YES}” to pay the fee. Tap “{YES}” now.','सही शुल्क (₹{FEE}) कन्फर्म करने से पहले दिखता है। राइड रखने के लिए “{NO}” दबा सकते हैं, या शुल्क देकर “{YES}”। अभी “{YES}” दबाएँ।'),
+  x('rebook','Cancelled. The ₹{FEE} fee is added to your next ride. Tap “Book again”.','कैंसल हो गया। ₹{FEE} शुल्क अगली राइड में जुड़ेगा। “Book again” दबाएँ।')],
+  win:{en:'Cancelling after the first few minutes can cost a fee, and the app always shows it before you confirm. If you do not need the ride, cancel early.',hi:'शुरुआती कुछ मिनट के बाद कैंसल करने पर शुल्क लग सकता है, और ऐप कन्फर्म करने से पहले दिखाता है। ज़रूरत न हो तो जल्दी कैंसल करें।'}});
+ S.push({id:'driver-late',e:'⏳',lv:'Medium',t:{en:'Driver is taking too long',hi:'ड्राइवर बहुत देर लगा रहा है'},d:{en:'The vehicle is not moving. Call, then cancel with the right reason.',hi:'गाड़ी हिल नहीं रही। कॉल करें, फिर सही कारण से कैंसल करें।'},
+  goal:{en:'Cancel a stuck ride with no fee, then rebook.',hi:'अटकी राइड बिना शुल्क कैंसल करें और दोबारा बुक करें।'},stuck:1,
+  start:(st,a)=>{st.screen='assigned';st.drop=PLACES[0];st.ride=(a.f.vt?a.rides[1]:a.rides[1]).id;st.vt=a.f.vt?a.rides[1].vt:st.vt;st.eta=4;st.minutes=2;},
+  steps:[
+  x('ev:stuck','Watch the arrival time. It keeps going UP and the vehicle is not moving on the map. Wait a few seconds. (Tap “Skip wait” to hurry.)','आने का समय देखें। वह बढ़ता जा रहा है और गाड़ी नक्शे पर हिल नहीं रही। कुछ सेकंड रुकें। (जल्दी के लिए “इंतज़ार छोड़ें”)'),
+  x('call','10 minutes have passed and it has not moved. First, try calling the {D}. Tap “Call”.','10 मिनट हो गए और गाड़ी नहीं हिली। पहले {D} को फ़ोन करें। “Call” दबाएँ।'),
+  x('call-end','The {D} is not picking up. Tap “End call”.','{D} फ़ोन नहीं उठा रहा। “End call” दबाएँ।'),
+  ...menuStep,
+  x('cancel','Do not keep waiting. Tap “{CANCEL}”.','और इंतज़ार न करें। “{CANCEL}” दबाएँ।'),
+  x('reason:slow','Choose “{RSLOW}”.','“{RSLOW}” चुनें।'),
+  x('cancel-confirm','See: Fee ₹0 — because the {D} is late, you are not charged. Tap “{YES}”.','देखें: शुल्क ₹0 — {D} देर कर रहा है इसलिए आपसे शुल्क नहीं लगेगा। “{YES}” दबाएँ।'),
+  x('rebook','Now book again — you may get a nearer {D}. Tap “Book again”.','अब दोबारा बुक करें — पास का {D} मिल सकता है। “Book again” दबाएँ।')],
+  win:{en:'If a {D} is stuck or not answering, call first, then cancel. When the {D} is late you should not be charged.',hi:'{D} अटका हो या फ़ोन न उठाए तो पहले कॉल करें, फिर कैंसल करें। {D} की देरी पर आपसे शुल्क नहीं लगना चाहिए।'}});
+ S.push({id:'wrong-pickup',e:'📍',lv:'Medium',t:{en:'Pickup pin is in the wrong place',hi:'पिकअप पिन गलत जगह है'},d:{en:'Move the pickup point to your real gate.',hi:'पिकअप पॉइंट को अपने असली गेट पर ले जाएँ।'},
+  goal:{en:'Fix the pickup spot, then book.',hi:'पिकअप जगह ठीक करें, फिर बुक करें।'},
+  start:(st)=>{st.pickup=PICKS[1];},
+  steps:conf?[
+   x('open-where','Tap “{SRCH}”.','“{SRCH}” दबाएँ।'),
+   x('drop:0','Choose “City Hospital”.','“City Hospital” चुनें।'),
+   x('ride:','Pick any ride.','कोई भी राइड चुनें।'),
+   x('choose','Tap “{BOOK}”.','“{BOOK}” दबाएँ।'),
+   x('edit-pickup','See the map: the pickup pin is on the main road, not at your gate. Tap the pickup line to change it.','नक्शा देखें: पिकअप पिन मुख्य सड़क पर है, आपके गेट पर नहीं। बदलने के लिए पिकअप लाइन दबाएँ।'),
+   x('pick:0','Choose “Gate 2, Green Apartments” — your real spot.','“Gate 2, Green Apartments” चुनें — आपकी असली जगह।'),
+   x('confirm-pickup','Now tap “Confirm pickup”.','अब “Confirm pickup” दबाएँ।'),
+   x('ev:assigned','Wait. The {D} now comes to the correct place.','इंतज़ार करें। अब {D} सही जगह आएगा।')]
+  :[
+   x('open-where','The pickup pin is on the main road, not at your gate — that would confuse the {D}. Tap “{SRCH}” first.','पिकअप पिन मुख्य सड़क पर है, आपके गेट पर नहीं — इससे {D} उलझेगा। पहले “{SRCH}” दबाएँ।'),
+   x('edit-pickup','Tap the green pickup line to change it.','हरी पिकअप लाइन पर टैप करके बदलें।'),
+   x('pick:0','Choose “Gate 2, Green Apartments” — your real spot.','“Gate 2, Green Apartments” चुनें — आपकी असली जगह।'),
+   x('drop:0','Now choose the destination: “City Hospital”.','अब गंतव्य चुनें: “City Hospital”।'),
+   ...(vt?[]:[x('ride:','Pick any ride.','कोई भी राइड चुनें।')]),
+   x('book','Tap “{BOOK}”. Check the pickup shows your gate.','“{BOOK}” दबाएँ। देखें कि पिकअप आपका गेट दिखा रहा है।'),
+   x('ev:assigned','Wait. The {D} now comes to the correct place.','इंतज़ार करें। अब {D} सही जगह आएगा।')],
+  win:{en:'Always check the pickup pin before booking. Moving it to your gate saves many phone calls.',hi:'बुक करने से पहले पिकअप पिन ज़रूर देखें। इसे गेट पर रखने से कई फ़ोन कॉल बचते हैं।'}});
+ S.push({id:'extra-money',e:'💸',lv:'Medium',t:{en:'Driver asks for extra money',hi:'ड्राइवर ज़्यादा पैसे माँग रहा है'},d:{en:'Pay only the app fare, then report it.',hi:'सिर्फ़ ऐप वाला किराया दें, फिर रिपोर्ट करें।'},
+  goal:{en:'Pay the correct fare and report the {D}.',hi:'सही किराया दें और {D} की रिपोर्ट करें।'},
+  start:(st,a)=>{st.screen='done';st.drop=PLACES[0];const r=a.f.vt?a.rides[2]:a.rides[2];st.ride=r.id;st.vt=r.vt||st.vt;st.extra=1;},
+  steps:[
+  x('fare','The trip ended. The {D} says “pay ₹{EXTRA}”, but what does the app say? Tap “See fare details”.','सफ़र खत्म। {D} कहता है “₹{EXTRA} दो”, पर ऐप क्या कहता है? “See fare details” दबाएँ।'),
+  x('paid-cash','The total is ₹{FARE}. Tolls and taxes are already inside it. Pay only ₹{FARE} — tap the green button.','कुल ₹{FARE} है। टोल और टैक्स इसमें शामिल हैं। सिर्फ़ ₹{FARE} दें — हरा बटन दबाएँ।'),
+  x('help','If a {D} asks for more, report it. Tap “Help”.','{D} ज़्यादा माँगे तो रिपोर्ट करें। “Help” दबाएँ।'),
+  x('issue:extra','Choose “{DCap} asked for extra money”.','“{DCap} asked for extra money” चुनें।'),
+  x('report-submit','Tap “Submit report”. The company will look into it.','“Submit report” दबाएँ। कंपनी जाँच करेगी।')],
+  win:{en:'Pay only the amount in the app. If a {D} demands more, report it from Help.',hi:'सिर्फ़ ऐप वाला किराया दें। {D} ज़्यादा माँगे तो Help से रिपोर्ट करें।'}});
+ S.push({id:'offline-ask',e:'📵',lv:'Important',t:{en:'Driver asks you to cancel & pay cash',hi:'ड्राइवर कैंसल करके कैश माँगे'},d:{en:'A common trick: “cancel and go offline”. Say no.',hi:'आम चाल: “कैंसल करो और ऐप के बाहर चलो”। मना करें।'},
+  goal:{en:'Refuse the offer and rebook safely.',hi:'ऑफ़र ठुकराएँ और सुरक्षित दोबारा बुक करें।'},noArrive:1,drvcall:1,
+  start:(st,a)=>{st.screen='assigned';st.drop=PLACES[0];st.ride=(a.f.vt?a.rides[1]:a.rides[1]).id;st.vt=a.f.vt?a.rides[1].vt:st.vt;st.eta=3;st.minutes=1;},
+  steps:[
+  x('ev:drvcall','Wait… your phone may ring. (Tap “Skip wait”.)','रुकिए… आपका फ़ोन बज सकता है। (“इंतज़ार छोड़ें” दबाएँ।)'),
+  x('decline-call','The {D} says: “Cancel the ride, I will take you for cash.” Do NOT agree. Tap “Decline”.','{D} कहता है: “राइड कैंसल करो, मैं कैश में ले चलूँगा।” हाँ न कहें। “Decline” दबाएँ।'),
+  ...menuStep,
+  x('cancel','Cancel the ride yourself. Tap “{CANCEL}”.','राइड खुद कैंसल करें। “{CANCEL}” दबाएँ।'),
+  x('reason:driverasked','Choose “{RASK}”. The app then knows it was not your fault.','“{RASK}” चुनें। तब ऐप जान लेता है कि आपकी गलती नहीं थी।'),
+  x('cancel-confirm','No fee, because the {D} asked. Tap “{YES}”.','कोई शुल्क नहीं, क्योंकि {D} ने कहा था। “{YES}” दबाएँ।'),
+  x('rebook','Book again with a new {D}. Tap “Book again”.','नए {D} के साथ दोबारा बुक करें। “Book again” दबाएँ।')],
+  win:{en:'Never take a ride outside the app: no insurance, no tracking, no help. Cancel with the right reason and rebook.',hi:'ऐप के बाहर कभी न जाएँ: बीमा, ट्रैकिंग और मदद कुछ नहीं मिलता। सही कारण से कैंसल करके दोबारा बुक करें।'}});
+ S.push({id:'fee-waiver',e:'🧾',lv:'Medium',t:{en:'Charged a fee unfairly',hi:'गलत तरीके से शुल्क लगा'},d:{en:'Ask the app to waive a cancellation fee.',hi:'ऐप से कैंसल शुल्क माफ़ करने को कहें।'},
+  goal:{en:'Request a refund of the cancellation fee.',hi:'कैंसल शुल्क की वापसी माँगें।'},
+  start:(st,a)=>{st.screen='cancelled';st.drop=PLACES[0];st.ride=(a.f.vt?a.rides[1]:a.rides[1]).id;st.fee=a.f.fee;},
+  steps:[
+  ...(uber?[]:[x('burger','You were charged ₹{FEE} even though the {D} was very late. Tap the ☰ menu at the top left.','{D} बहुत देर से आ रहा था फिर भी ₹{FEE} कट गए। ऊपर बाईं ओर ☰ मेन्यू दबाएँ।')]),
+  x('rides-tab','Open “{TAB}” to see your past rides.','पिछली राइड देखने के लिए “{TAB}” खोलें।'),
+  x('trip-open','Tap the cancelled ride that has the fee.','जिस कैंसल राइड पर शुल्क लगा है उसे दबाएँ।'),
+  x('help-fee','Tap “Help with this trip”.','“Help with this trip” दबाएँ।'),
+  x('waiver-open','Tap “{WAIVER}”.','“{WAIVER}” दबाएँ।'),
+  x('waiver:late','Choose “{DCap} was late or not moving”.','“{DCap} was late or not moving” चुनें।'),
+  x('waiver-submit','Tap “Submit”. If the app agrees, the fee is returned.','“Submit” दबाएँ। ऐप सहमत हो तो शुल्क वापस आ जाता है।')],
+  win:{en:'If a fee was your {D}’s fault, ask for it back from past rides → Help. It is easy and often works.',hi:'शुल्क {D} की गलती से लगा हो तो पिछली राइड → Help से वापस माँगें। यह आसान है और अक्सर काम करता है।'}});
+ return S;
+}
+function foodScenarios(k){
+ const f=APPS[k].f,sep=f.sepPay;
+ const payUpi=sep?[x('place','Check the total. Tap “{PLACE}”.','कुल राशि जाँचें। “{PLACE}” दबाएँ।'),x('paym:upi','Choose how to pay. Tap “UPI”. (Cash on delivery may not be offered by every restaurant.)','भुगतान का तरीका चुनें। “UPI” दबाएँ। (हर रेस्टोरेंट पर डिलीवरी पर कैश नहीं मिलता।)'),x('pay-now','Tap the “Pay” button at the bottom.','नीचे “Pay” बटन दबाएँ।')]
+   :[x('paym:upi','Choose how to pay. Tap “UPI” (pay now). The other choice is cash on delivery.','भुगतान का तरीका चुनें। “UPI” दबाएँ (अभी भुगतान)। दूसरा तरीका है डिलीवरी पर कैश।'),x('place','Check the total at the bottom. Tap “{PLACE}”.','नीचे कुल राशि जाँचें। “{PLACE}” दबाएँ।')];
+ const payCod=sep?[x('place','Tap “{PLACE}”.','“{PLACE}” दबाएँ।'),x('paym:cod','Choose “Cash on delivery”.','“Cash on delivery” चुनें।'),x('pay-now','Tap “Place Order”.','“Place Order” दबाएँ।')]
+   :[x('paym:cod','Choose “Cash on delivery”.','“Cash on delivery” चुनें।'),x('place','Tap “{PLACE}”.','“{PLACE}” दबाएँ।')];
+ const S=[];
+ S.push({id:'order-first',e:'🍛',lv:'Easy',t:{en:'Order your first meal',hi:'पहला खाना ऑर्डर करें'},d:{en:'Choose food, check address, pay, track the delivery.',hi:'खाना चुनें, पता देखें, भुगतान करें, डिलीवरी देखें।'},
+  goal:{en:'Order Paneer Butter Masala and Naan.',hi:'Paneer Butter Masala और Naan ऑर्डर करें।'},
+  steps:[
+  x('rest:0','Choose a restaurant. Tap “Sri Balaji Dhaba”.','रेस्टोरेंट चुनें। “Sri Balaji Dhaba” दबाएँ।'),
+  x('add:0','Tap ADD next to “Paneer Butter Masala”.','“Paneer Butter Masala” के आगे ADD दबाएँ।'),
+  x('add:1','Add “Butter Naan” too.','“Butter Naan” भी जोड़ें।'),
+  x('cart','Tap the bar at the bottom: “{CART}”.','नीचे वाली पट्टी “{CART}” दबाएँ।'),
+  x('addr:0','Choose where the food should come. Tap “Home”. Always check the address!','खाना कहाँ आए, चुनें। “Home” दबाएँ। पता हमेशा जाँचें!'),
+  ...payUpi,
+  x('upi-pay','Your UPI app opens. Type your UPI PIN only inside your own UPI app, never to anyone else. In this practice, tap Pay.','आपका UPI ऐप खुलता है। UPI PIN सिर्फ़ अपने UPI ऐप में डालें, किसी और को कभी नहीं। अभ्यास में Pay दबाएँ।'),
+  x('ev:delivered','Watch the order move: Order confirmed → Preparing → On the way → Delivered. (Tap “Skip wait” to hurry.)','ऑर्डर की स्थिति देखें: कन्फर्म → बन रहा है → रास्ते में → पहुँच गया। (जल्दी के लिए “इंतज़ार छोड़ें”)'),
+  x('star:','Rate your order: tap a star.','ऑर्डर को रेटिंग दें: तारे पर टैप करें।'),
+  x('finish','Tap Done.','Done दबाएँ।')],
+  win:{en:'You ordered a meal! Always check: address, items and total — and read the cancellation note — before paying.',hi:'आपने खाना ऑर्डर कर लिया! भुगतान से पहले पता, आइटम, कुल राशि और कैंसल की शर्त ज़रूर पढ़ें।'}});
+ S.push({id:'coupon',e:'🏷️',lv:'Easy',t:{en:'Use a coupon code',hi:'कूपन कोड लगाएँ'},d:{en:'Save money with an offer code.',hi:'ऑफ़र कोड से पैसे बचाएँ।'},
+  goal:{en:'Apply WELCOME50 and save ₹50.',hi:'WELCOME50 लगाकर ₹50 बचाएँ।'},
+  steps:[
+  x('rest:0','Tap “Sri Balaji Dhaba”.','“Sri Balaji Dhaba” दबाएँ।'),
+  x('add:0','Add “Paneer Butter Masala”.','“Paneer Butter Masala” जोड़ें।'),
+  x('add:1','The coupon needs an order of ₹199 or more. Add “Butter Naan” as well.','कूपन के लिए ₹199 या ज़्यादा का ऑर्डर चाहिए। “Butter Naan” भी जोड़ें।'),
+  x('cart','Tap “{CART}”.','“{CART}” दबाएँ।'),
+  x('coupon-open','Tap “{COUPONLBL}”.','“{COUPONLBL}” दबाएँ।'),
+  x('coupon:WELCOME50','Tap “WELCOME50”. Only one coupon can be used per order. A greyed-out offer needs more food first.','“WELCOME50” दबाएँ। एक ऑर्डर पर एक ही कूपन चलता है। फीका ऑफ़र पहले और खाना माँगता है।'),
+  x('addr:0','Choose “Home”. Notice the new, lower total.','“Home” चुनें। नया, कम कुल देखें।'),
+  ...payCod],
+  win:{en:'Coupons need a minimum order and only one works per order. Add items until the coupon unlocks — then the bill drops.',hi:'कूपन के लिए न्यूनतम ऑर्डर चाहिए और एक ऑर्डर पर एक ही चलता है। कूपन खुलने तक आइटम जोड़ें — फिर बिल कम हो जाएगा।'}});
+ S.push({id:'cancel-food',e:'🚫',lv:'Medium',t:{en:'Cancel an order',hi:'ऑर्डर कैंसल करें'},d:{en:'Cancel in the first minute and get a full refund.',hi:'पहले मिनट में कैंसल करें और पूरा रिफ़ंड पाएँ।'},
+  goal:{en:'Cancel within the free window.',hi:'मुफ़्त वाले समय में कैंसल करें।'},hold:1,
+  start:(st)=>{st.rest=0;st.cart={0:1,1:2};st.addr=0;st.pay='upi';st.screen='track';st.status=0;st.eta=35;st.total=bill(st).total;st.win=45;},
+  steps:[
+  x('help','You just placed an order and the restaurant has not confirmed yet. You can cancel for free only in the first 60 seconds. Tap “{HELP}”.','आपने अभी ऑर्डर दिया है और रेस्टोरेंट ने कन्फर्म नहीं किया। मुफ़्त कैंसल सिर्फ़ पहले 60 सेकंड में होता है। “{HELP}” दबाएँ।'),
+  x('help-cancel','Tap “I want to cancel my order”.','“I want to cancel my order” दबाएँ।'),
+  x('reason:','The app chat asks why. Tap any reason.','ऐप की चैट कारण पूछती है। कोई भी कारण दबाएँ।'),
+  x('cancel-confirm','See: full refund. (After the restaurant confirms, you usually cannot cancel, or you can lose up to 100%.) Tap “Yes, I want to cancel my order”.','देखें: पूरा रिफ़ंड। (रेस्टोरेंट के कन्फर्म करने के बाद आमतौर पर कैंसल नहीं होता, या 100% तक कट सकता है।) “Yes, I want to cancel my order” दबाएँ।'),
+  x('rebook','Tap “Back to home”.','“Back to home” दबाएँ।')],
+  win:{en:'Cancel within about 60 seconds for a full refund. After the restaurant confirms, cancelling can cost up to the whole bill.',hi:'पूरा रिफ़ंड पाने के लिए करीब 60 सेकंड में कैंसल करें। रेस्टोरेंट के कन्फर्म करने के बाद पूरा बिल तक कट सकता है।'}});
+ S.push({id:'late-food',e:'🕒',lv:'Medium',t:{en:'Delivery is very late',hi:'डिलीवरी बहुत लेट है'},d:{en:'Call the rider, then ask the app for help.',hi:'राइडर को कॉल करें, फिर ऐप से मदद लें।'},
+  goal:{en:'Handle a late order properly.',hi:'लेट ऑर्डर को सही तरह संभालें।'},late:1,
+  start:(st)=>{st.rest=0;st.cart={0:1,1:2};st.addr=0;st.pay='upi';st.screen='track';st.status=1;st.eta=30;st.total=bill(st).total;},
+  steps:[
+  x('ev:late','Watch the arrival time. The rider has picked up the food but the time keeps growing: it is now late. Wait a few seconds. (Tap “Skip wait”.)','पहुँचने का समय देखें। राइडर खाना ले चुका है पर समय बढ़ता जा रहा है: अब देर हो रही है। कुछ सेकंड रुकें। (“इंतज़ार छोड़ें” दबाएँ)'),
+  x('call-rider','First try calling the delivery partner. Tap “Call”.','पहले डिलीवरी वाले को फ़ोन करें। “Call” दबाएँ।'),
+  x('call-end','He says he is stuck in traffic. Tap “End call”.','वह कहता है ट्रैफ़िक में फँसा है। “End call” दबाएँ।'),
+  x('help','Still very late? Ask the app. Tap “{HELP}”.','अब भी बहुत देर? ऐप से मदद लें। “{HELP}” दबाएँ।'),
+  x('issue:late','Choose “Order is late”.','“Order is late” चुनें।'),
+  x('issue-submit','Tap “Submit”. The app may give credit or a refund.','“Submit” दबाएँ। ऐप क्रेडिट या रिफ़ंड दे सकता है।')],
+  win:{en:'If an order is late: call the rider first, then use Help in the app.',hi:'ऑर्डर लेट हो तो: पहले राइडर को कॉल करें, फिर ऐप में Help इस्तेमाल करें।'}});
+ S.push({id:'missing-item',e:'📦',lv:'Medium',t:{en:'Item missing or wrong',hi:'आइटम गायब या गलत'},d:{en:'Report it in the app and get a refund.',hi:'ऐप में रिपोर्ट करें और रिफ़ंड पाएँ।'},
+  goal:{en:'Report a missing Butter Naan.',hi:'गायब Butter Naan की रिपोर्ट करें।'},
+  start:(st)=>{st.rest=0;st.cart={0:1,1:2};st.addr=0;st.pay='upi';st.paid=1;st.screen='delivered';st.status=3;st.total=bill(st).total;},
+  steps:[
+  x('help','Your food arrived but the naan was missing. Do not argue by phone. Tap “Report a problem”.','खाना आ गया पर नान गायब था। फ़ोन पर बहस न करें। “Report a problem” दबाएँ।'),
+  x('issue:missing','Choose “Items missing”.','“Items missing” चुनें।'),
+  x('itm:1','Tap the item that was missing: “Butter Naan”.','जो आइटम गायब था उसे दबाएँ: “Butter Naan”।'),
+  x('issue-submit','Tap “Submit”. (In the real app, a photo helps. Report soon after delivery.)','“Submit” दबाएँ। (असली ऐप में फ़ोटो मदद करती है। डिलीवरी के तुरंत बाद रिपोर्ट करें।)')],
+  win:{en:'Report problems quickly through the app’s Help. Photos help you get your refund.',hi:'समस्या की रिपोर्ट जल्दी ऐप के Help से करें। फ़ोटो से रिफ़ंड मिलना आसान होता है।'}});
+ S.push({id:'scam-call',e:'🛡️',lv:'Important',t:{en:'Pay safely & fake calls',hi:'सुरक्षित भुगतान और नकली कॉल'},d:{en:'Cash on delivery, and what to do if someone asks for your OTP.',hi:'डिलीवरी पर कैश, और कोई OTP माँगे तो क्या करें।'},
+  goal:{en:'Order with cash and stay safe from a fake call.',hi:'कैश से ऑर्डर करें और नकली कॉल से बचें।'},fake:1,
+  steps:[
+  x('rest:0','Tap “Sri Balaji Dhaba”.','“Sri Balaji Dhaba” दबाएँ।'),
+  x('add:0','Add “Paneer Butter Masala”.','“Paneer Butter Masala” जोड़ें।'),
+  x('cart','Tap “{CART}”.','“{CART}” दबाएँ।'),
+  x('addr:0','Choose “Home”.','“Home” चुनें।'),
+  ...(sep?[x('place','Tap “{PLACE}”.','“{PLACE}” दबाएँ।'),x('paym:cod','Choose “Cash on delivery”. You pay the rider at the door, so keep the right change ready.','“Cash on delivery” चुनें। आप दरवाज़े पर राइडर को पैसे देंगे, खुले पैसे तैयार रखें।'),x('pay-now','Tap “Place Order”.','“Place Order” दबाएँ।')]
+   :[x('paym:cod','Choose “Cash on delivery”. You pay the rider at the door, so keep the right change ready.','“Cash on delivery” चुनें। आप दरवाज़े पर राइडर को पैसे देंगे, खुले पैसे तैयार रखें।'),x('place','Tap “{PLACE}”.','“{PLACE}” दबाएँ।')]),
+  x('ev:fakecall','Wait… (Tap “Skip wait”.)','रुकिए… (“इंतज़ार छोड़ें” दबाएँ।)'),
+  x('fake-hang','A stranger says “I am from support, tell me the OTP”. Real support NEVER asks for OTP or PIN. Tap “Hang up”.','अजनबी कहता है “मैं सपोर्ट से हूँ, OTP बताइए”। असली सपोर्ट OTP या PIN कभी नहीं माँगता। “Hang up” दबाएँ।'),
+  x('ev:delivered','Good. Now wait for the food. (Tap “Skip wait”.)','बढ़िया। अब खाने का इंतज़ार करें। (“इंतज़ार छोड़ें” दबाएँ।)'),
+  x('pay-rider','The rider is here. Pay him exactly the amount shown. Tap “I paid the rider”.','राइडर आ गया। दिखे हुए उतने ही पैसे दें। “I paid the rider” दबाएँ।'),
+  x('finish','Tap Done.','Done दबाएँ।')],
+  win:{en:'NEVER tell anyone your OTP or UPI PIN. Delivery and cab apps never ask for them. Hang up and tell your family.',hi:'OTP या UPI PIN किसी को कभी न बताएँ। डिलीवरी और कैब ऐप ये नहीं माँगते। फ़ोन काटें और परिवार को बताएँ।'}});
+ return S;
+}
+const scenariosFor=k=>APPS[k].type==='cab'?cabScenarios(k):foodScenarios(k);
+
+/* ============ STATE & ENGINE ============ */
+let view='menu',appKey=null,S=null,T_=[];
+function loadDone(){try{return JSON.parse(localStorage.getItem('pl_done')||'{}')}catch(e){return{}}}
+function markDone(k){try{const d=loadDone();d[k]=1;localStorage.setItem('pl_done',JSON.stringify(d))}catch(e){}}
+function later(ms,fn,kind){const o={due:Date.now()+ms,fn,kind};o.h=setTimeout(()=>{T_=T_.filter(t=>t!==o);fn()},ms);T_.push(o)}
+function clearTimers(){T_.forEach(t=>clearTimeout(t.h));T_=[]}
+function skip(){while(T_.length){T_.sort((a,b)=>a.due-b.due);const o=T_.shift();clearTimeout(o.h);o.fn();if(o.kind==='ev')break}}
+const match=(xx,a)=>xx.endsWith(':')?a.startsWith(xx):a===xx;
+const app=()=>APPS[appKey];
+const $=id=>document.getElementById(id);
+const pa=(a,p)=>a.startsWith(p)?a.slice(p.length):null;
+
+function goMenu(){clearTimers();view='menu';appKey=null;S=null;renderAll()}
+function goApp(k){clearTimers();view='scn';appKey=k;S=null;renderAll()}
+function goBack(){view==='sim'?goApp(appKey):goMenu()}
+function setLang(){lang=lang==='en'?'hi':'en';renderAll()}
+function setMode(m){mode=m;renderAll()}
+
+function startScenario(id){
+ clearTimers();
+ const a=app(),sc=scenariosFor(appKey).find(s=>s.id===id);
+ const st=a.type==='cab'
+  ?{screen:'home',pickup:PICKS[0],drop:null,ride:null,vt:'bike',pay:'cash',eta:4,minutes:0,arrived:false,stuckNow:false,prog:0,sheet:null,plate:false,tripP:0,paid:false,rated:0,drvcall:false}
+  :{screen:'home',cart:{},rest:0,addr:null,pay:null,coupon:null,sheet:null,status:0,eta:35,rp:0,paid:false,rated:0,fake:false,late:false,win:45};
+ if(sc.start)sc.start(st,a);
+ S={sc,step:0,hints:0,wrong:0,done:false,showHint:false,st};
+ view='sim';renderAll();
+ if(a.type==='cab'){if(st.screen==='finding')schedFinding();if(st.screen==='assigned')schedAssigned()}
+ else if(st.screen==='track')trackNext();
+ toast(tr(T.ready));
+}
+function schedFinding(){if(!S.sc.noAssign)later(3500,()=>fire('ev:assigned'),'ev')}
+function schedAssigned(){
+ const st=S.st,sc=S.sc;
+ if(sc.stuck){later(1500,()=>{st.eta=6;st.minutes=5;render()},'tick');later(3000,()=>{st.eta=9;st.minutes=8;render()},'tick');later(4400,()=>fire('ev:stuck'),'ev')}
+ else if(sc.drvcall){later(2500,()=>fire('ev:drvcall'),'ev')}
+ else if(!sc.noArrive){[3,2,1].forEach((e,i)=>later(1500*(i+1),()=>{st.eta=e;st.prog=(4-e)/4*.9;render()},'tick'));later(6300,()=>fire('ev:arrived'),'ev')}
+}
+function trackNext(){
+ const st=S.st,sc=S.sc;
+ if(sc.hold)return;
+ if(st.status===0)later(3000,()=>fire('ev:accepted'),'ev');
+ else if(st.status===1)later(3000,()=>fire('ev:picked'),'ev');
+ else if(st.status===2){for(let i=1;i<=5;i++)later(900*i,()=>{st.rp=i/5;render()},'tick');later(5200,()=>fire('ev:delivered'),'ev')}
+}
+
+function tap(a){
+ if(!S)return;
+ const step=S.sc.steps[S.step];
+ if(a==='noop'){toast(tr(T.noop));return}
+ if(BAD[a]){S.wrong++;shake();toast(tr(BAD[a]),1);return}
+ if(mode==='guided'&&step&&!allowed(a)&&!match(step.x,a)){S.wrong++;shake();toast(tr(T.tapHl),1);return}
+ const r=handle(a);
+ if(r===false){render();return}
+ advance(a);render();
+}
+function allowed(a){
+ if(['sheet-close','msg','sos','back-home','back-search','back-food','pay-sheet','keep'].includes(a))return true;
+ if(app().type==='cab'&&(a.startsWith('paym:')||a.startsWith('qm:')))return true;
+ return false;
+}
+function fire(a){if(!S)return;handle(a);advance(a);render()}
+function advance(a){
+ const step=S.sc.steps[S.step];
+ if(step&&match(step.x,a)){S.step++;S.showHint=false;if(S.step>=S.sc.steps.length){S.done=true;markDone(appKey+':'+S.sc.id)}}
+}
+function handle(a){return app().type==='cab'?hCab(a):hFood(a)}
+
+/* ---- cab handler ---- */
+const rideOf=st=>app().rides.find(r=>r.id===st.ride);
+const ridesFor=st=>app().f.vt?app().rides.filter(r=>r.vt===st.vt):app().rides;
+function feeNow(st){return(st.minutes>=5&&!st.stuckNow&&st.reason!=='driverasked')?app().f.fee:0}
+function hCab(a){
+ const st=S.st,A=app(),F=A.f;let v;
+ if(a==='open-where')st.screen='search';
+ else if(a==='back-home')st.screen='home';
+ else if(a==='back-search')st.screen='search';
+ else if((v=pa(a,'vt:'))!==null){st.vt=v;st.ride=null}
+ else if(a==='edit-pickup'){st.pickBack=st.screen;st.screen='pickup'}
+ else if((v=pa(a,'pick:'))!==null){st.pickup=PICKS[+v];st.screen=st.pickBack||'search'}
+ else if((v=pa(a,'drop:'))!==null){st.drop=PLACES[+v];st.screen='options';const rs=ridesFor(st);if(F.vt&&rs.length===1)st.ride=rs[0].id}
+ else if((v=pa(a,'ride:'))!==null)st.ride=v;
+ else if(a==='pay-sheet')st.sheet='pay';
+ else if((v=pa(a,'paym:'))!==null){st.pay=v;st.sheet=null}
+ else if(a==='sheet-close'){st.sheet=null}
+ else if(a==='choose'){if(!st.ride){toast(tr(T.chooseRide),1);return false}st.screen='confirm'}
+ else if(a==='confirm-pickup'){st.screen='finding';st.minutes=0;schedFinding()}
+ else if(a==='book'){if(!st.ride){toast(tr(T.chooseRide),1);return false}st.screen='finding';st.prog=0;st.eta=4;st.minutes=0;schedFinding()}
+ else if(a==='cancel-finding'){st.sheet='cancelf';st.reason=null}
+ else if(a==='menu')st.sheet='menu';
+ else if(a==='cancel'){st.sheet='cancel';st.reason=null}
+ else if((v=pa(a,'reason:'))!==null)st.reason=v;
+ else if(a==='keep')st.sheet=null;
+ else if(a==='cancel-confirm'){
+  if(!st.reason){toast('Please choose a reason first',1);return false}
+  st.fee=st.sheet==='cancelf'?0:feeNow(st);st.screen='cancelled';st.sheet=null;clearTimers()}
+ else if(a==='rebook'){clearTimers();st.screen='home';st.ride=null;st.drop=null;st.sheet=null;st.pickup=PICKS[0];st.stuckNow=false;st.drvcall=false;st.reason=null}
+ else if(a==='ev:assigned'){st.screen='assigned';st.eta=4;st.prog=0;st.arrived=false;st.sheet=null;schedAssigned()}
+ else if(a==='ev:stuck'){st.stuckNow=true;st.minutes=10}
+ else if(a==='ev:arrived'){st.arrived=true;st.eta=0;st.prog=1}
+ else if(a==='ev:drvcall')st.drvcall=true;
+ else if(a==='decline-call')st.drvcall=false;
+ else if(a==='verify-plate')st.plate=!st.plate;
+ else if(a==='call'){st.sheet='call';st.cp=0;later(1600,()=>{st.cp=1;render()},'tick')}
+ else if(a==='call-end')st.sheet=null;
+ else if(a==='msg')st.sheet='msg';
+ else if(a.startsWith('qm:')){st.sheet=null;toast('Message sent ✔')}
+ else if(a==='share')st.sheet='share';
+ else if((v=pa(a,'share-to:'))!==null){st.sheet=null;st.shared=1;toast('Live trip link sent to '+['Papa','Mummy','Sibling'][+v]+' ✔')}
+ else if(a==='sos')st.sheet='sos';
+ else if(a==='otp-told'){st.screen='trip';st.tripP=0;for(let i=1;i<=10;i++)later(650*i,()=>{st.tripP=i/10;render()},'tick');later(7100,()=>fire('ev:ended'),'ev')}
+ else if(a==='ev:ended'){st.screen='done';st.fareOpen=false}
+ else if(a==='fare')st.fareOpen=!st.fareOpen;
+ else if(a==='paid-cash')st.paid=true;
+ else if((v=pa(a,'star:'))!==null)st.rated=+v;
+ else if(a==='finish'){clearTimers();st.screen='home';st.ride=null;st.drop=null;st.paid=false;st.rated=0}
+ else if(a==='help'){st.back=st.screen;st.screen='help';st.h=0}
+ else if((v=pa(a,'issue:'))!==null){st.issue=v;st.h=1}
+ else if(a==='report-submit')st.h=2;
+ else if(a==='help-ok')st.screen=st.back||'home';
+ else if(a==='burger')st.sheet='side';
+ else if(a==='rides-tab'){st.sheet=null;st.screen='rides'}
+ else if(a==='trip-open')st.screen='tripdetail';
+ else if(a==='help-fee')st.screen='waiver',st.w=0;
+ else if(a==='waiver-open')st.w=1;
+ else if((v=pa(a,'waiver:'))!==null){st.wr=v}
+ else if(a==='waiver-submit'){if(!st.wr){toast('Choose a reason first',1);return false}st.w=2}
+}
+
+/* ---- food handler ---- */
+function hFood(a){
+ const st=S.st,sc=S.sc,F=app().f;let v;
+ if(a==='back-food')st.screen='home';
+ else if((v=pa(a,'rest:'))!==null){if(st.rest!==+v){st.cart={}}st.rest=+v;st.screen='rest'}
+ else if((v=pa(a,'add:'))!==null)st.cart[v]=1;
+ else if((v=pa(a,'inc:'))!==null)st.cart[v]=(st.cart[v]||0)+1;
+ else if((v=pa(a,'dec:'))!==null){st.cart[v]=(st.cart[v]||1)-1;if(st.cart[v]<=0)delete st.cart[v]}
+ else if(a==='cart')st.screen='cart';
+ else if(a==='coupon-open')st.sheet='coupon';
+ else if((v=pa(a,'coupon:'))!==null){const c=COUPONS.find(c=>c.c===v);if(bill(st).sub<c.min){toast('Add ₹'+(c.min-bill(st).sub)+' more food to use this coupon',1);return false}st.coupon=v;st.sheet=null}
+ else if((v=pa(a,'addr:'))!==null)st.addr=+v;
+ else if((v=pa(a,'paym:'))!==null)st.pay=v;
+ else if(a==='sheet-close'){st.sheet=null}
+ else if(a==='place'){
+  if(st.addr===null){toast('Choose a delivery address first',1);return false}
+  if(F.sepPay)st.screen='pay';
+  else{if(!st.pay){toast('Choose a payment method first',1);return false}if(st.pay==='upi')st.sheet='upi';else placeOrder()}}
+ else if(a==='pay-now'){if(!st.pay){toast('Choose a payment method first',1);return false}if(st.pay==='upi')st.sheet='upi';else placeOrder()}
+ else if(a==='upi-pay'){st.sheet=null;placeOrder()}
+ else if(a==='ev:accepted'){st.status=1;st.win=0;st.eta=32;if(sc.fake)later(1800,()=>fire('ev:fakecall'),'ev');else trackNext()}
+ else if(a==='ev:fakecall')st.fake=true;
+ else if(a==='fake-hang'){st.fake=false;trackNext()}
+ else if(a==='ev:picked'){st.status=2;st.eta=18;st.rp=0;if(sc.late)later(3000,()=>fire('ev:late'),'ev');else trackNext()}
+ else if(a==='ev:late'){st.late=true;st.eta=55}
+ else if(a==='ev:delivered'){st.screen='delivered';st.status=3;clearTimers()}
+ else if(a==='keep'){st.sheet=null;st.screen=st.back||'track'}
+ else if(a==='cancel-confirm'){st.refund=st.status===0&&st.win>0;st.screen='cancelledf';st.sheet=null;clearTimers()}
+ else if(a==='rebook'){clearTimers();st.screen='home';st.cart={};st.coupon=null;st.sheet=null}
+ else if(a==='call-rider'){if(st.status<2){toast('No delivery partner yet. Please wait.',1);return false}st.sheet='call';st.cp=0;later(1600,()=>{st.cp=1;render()},'tick')}
+ else if(a==='call-end')st.sheet=null;
+ else if(a==='help'){st.back=st.screen;st.screen='help';st.h=0;st.issue=null;st.itm=null;st.reason=null}
+ else if(a==='help-cancel'){st.issue='cancel';st.h=1}
+ else if((v=pa(a,'issue:'))!==null){st.issue=v;st.h=1}
+ else if((v=pa(a,'reason:'))!==null)st.reason=v;
+ else if((v=pa(a,'itm:'))!==null)st.itm=+v;
+ else if(a==='issue-submit'){if(st.issue==='missing'&&st.itm==null){toast('Tap the missing item first',1);return false}st.h=2}
+ else if(a==='help-ok')st.screen=st.back||'home';
+ else if(a==='pay-rider')st.paid=true;
+ else if((v=pa(a,'star:'))!==null)st.rated=+v;
+ else if(a==='finish'){clearTimers();st.screen='home';st.cart={};st.coupon=null;st.rated=0;st.fake=false}
+}
+function placeOrder(){const st=S.st;st.screen='track';st.status=0;st.win=45;st.eta=35;st.total=bill(st).total;trackNext()}
+function bill(st){
+ const R=RESTS[st.rest];let sub=0,n=0;
+ for(const i in st.cart){sub+=R.menu[i].p*st.cart[i];n+=st.cart[i]}
+ let del=sub?30:0,disc=0;
+ if(st.coupon==='WELCOME50')disc=50;if(st.coupon==='FREEDEL')del=0;
+ const tax=Math.round(sub*.05);
+ return{sub,del,tax,disc,n,total:Math.max(0,sub+del+tax-disc)}
+}
+
+/* ============ UI HELPERS ============ */
+let tTimer;
+function toast(m,bad){const e=$('ptoast');if(!e)return;e.textContent=m;e.className='show'+(bad?' bad':'');clearTimeout(tTimer);tTimer=setTimeout(()=>e.className='',2400)}
+function shake(){const p=$('phone');if(!p)return;p.classList.remove('shake');void p.offsetWidth;p.classList.add('shake')}
+function speak(){try{const st=S.sc.steps[S.step];const t=S.done?sub(S.sc.win):sub(lang==='hi'?st.hi:st.en);const u=new SpeechSynthesisUtterance(t);u.lang=lang==='hi'?'hi-IN':'en-IN';u.rate=.9;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+function sub(s){
+ const A=app(),F=A.f,st=S.st;let t=typeof s==='string'?s:tr(s);
+ const map={};
+ if(A.type==='cab'){
+  const r=rideOf(st),fare=r?r.p:0,rs=F.reasons;const rl=id=>(rs.find(q=>q[0]===id)||['',''])[1];
+  const D=lang==='hi'?F.Dhi:F.D;
+  Object.assign(map,{D,DCap:F.D[0].toUpperCase()+F.D.slice(1),P:F.P,TAB:F.TAB,CANCEL:F.cancel,SRCH:F.srch,FEE:F.fee,FARE:fare,EXTRA:fare+68,
+   BOOK:r?F.bookTpl(r):F.bookTpl(ridesFor(st)[0]||{n:'ride'}),WAIVER:F.waiver,RSLOW:rl('slow'),RASK:rl('driverasked'),RMIND:rl('mind'),
+   CANCELFIND:F.menu?'Cancel':(A.sk==='ola'?'Cancel Ride':'Cancel'),YES:F.menu?'Yes, cancel':(A.sk==='ola'?'Yes, Cancel':'Yes, cancel'),NO:F.menu?'No':'Keep my ride'});
+ }else Object.assign(map,{HELP:F.HELP,PLACE:F.PLACE,CART:F.cartLbl,COUPONLBL:A.sk==='swiggy'?'Apply Coupon':'Apply coupon'});
+ return t.replace(/\{(\w+)\}/g,(m,k)=>k in map?map[k]:m);
+}
+function stepText(){const st=S.sc.steps[S.step];return sub(lang==='hi'?st.hi:st.en)}
+
+/* ---- map ---- */
+const DRV=[[320,200],[200,200],[200,170],[60,170]],TRIP=[[60,170],[60,100],[180,100],[180,50],[300,50]];
+function at(pts,t){let L=[],tot=0;for(let i=1;i<pts.length;i++){const d=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);L.push(d);tot+=d}
+ let d=Math.max(0,Math.min(1,t))*tot;for(let i=0;i<L.length;i++){if(d<=L[i]){const k=L[i]?d/L[i]:0;return[pts[i][0]+(pts[i+1][0]-pts[i][0])*k,pts[i][1]+(pts[i+1][1]-pts[i][1])*k]}d-=L[i]}return pts[pts.length-1]}
+function mapSvg(o={}){
+ let car='';
+ if(o.car){const p=at(o.car==='drv'?DRV:TRIP,o.t||0);car=`<text x="${p[0]}" y="${p[1]+8}" font-size="26" text-anchor="middle">${o.emoji||'🚗'}</text>`}
+ const road=[[0,50,360,50],[0,100,360,100],[0,170,360,170],[0,200,360,200],[60,0,60,220],[180,0,180,220],[200,0,200,220],[300,0,300,220]];
+ const blocks=[[70,60,100,30],[190,60,100,30],[70,110,100,50],[210,110,80,50],[10,60,40,30],[310,60,40,30],[10,110,40,50],[310,110,40,50],[70,5,100,35],[210,5,80,35],[70,210,100,10],[210,210,80,10]];
+ const pin=o.pin||{x:60,y:170};
+ return`<svg viewBox="0 0 360 220" preserveAspectRatio="xMidYMid slice"><rect width="360" height="220" fill="#e9eee7"/>
+ ${blocks.map(b=>`<rect x="${b[0]}" y="${b[1]}" width="${b[2]}" height="${b[3]}" rx="4" fill="#dfe6da"/>`).join('')}
+ <rect x="215" y="115" width="70" height="40" rx="6" fill="#bfdbfe"/>
+ ${road.map(r=>`<line x1="${r[0]}" y1="${r[1]}" x2="${r[2]}" y2="${r[3]}" stroke="#fff" stroke-width="9"/>`).join('')}
+ ${o.route?`<polyline points="${TRIP.map(p=>p.join(',')).join(' ')}" fill="none" stroke="${o.rc||'#111'}" stroke-width="4"/>`:''}
+ ${o.pulse?`<circle cx="${pin.x}" cy="${pin.y}" r="10" fill="#16a34a" opacity=".3"><animate attributeName="r" values="10;48" dur="1.6s" repeatCount="indefinite"/><animate attributeName="opacity" values=".4;0" dur="1.6s" repeatCount="indefinite"/></circle>`:''}
+ <circle cx="${pin.x}" cy="${pin.y}" r="8" fill="${o.badpin?'#dc2626':'#16a34a'}" stroke="#fff" stroke-width="3"/>
+ ${o.drop===false?'':`<rect x="293" y="43" width="14" height="14" rx="3" fill="#dc2626" stroke="#fff" stroke-width="3"/>`}
+ ${car}</svg>`}
+
+/* ============ CAB SCREENS ============ */
+function cnav(on){
+ const F=app().f;
+ return`<div class="nav">${[['🏠','Home','back-home'],['🔲','Services','noop'],['🕘',F.TAB,'rides-tab'],['👤','Account','noop']].map((t,i)=>`<div class="${i===on?'on':''}" data-act="${t[2]}"><i>${t[0]}</i>${t[1]}</div>`).join('')}</div>`}
+function cabHead(title,back,A){return`<div class="ah l"><span data-act="${back}">←</span><b>${title}</b></div>`}
+function cabScreen(){
+ const st=S.st,A=app(),F=A.f,sk=A.sk;const r=rideOf(st);
+ let h='';
+ const burgerHead=(logo)=>`<div class="ah"><span data-act="burger">☰</span><b class="logo">${logo}</b><span class="sp"></span><span>🔔</span></div>`;
+ switch(st.screen){
+ case'home':
+  if(sk==='uber')h=`<div class="scr"><div style="padding:14px 14px 4px;font-weight:800;font-size:22px">Ride·Black</div>
+   <div class="panel"><div class="where" data-act="open-where">🔍 <span>Where to?</span><span class="now">🕒 Now ▾</span></div>
+   <div style="margin-top:10px">${[['⭐','Home','Green Apartments'],['🏢','Work','Tech Park, Sector 12']].map(p=>`<div class="li" style="padding:10px 0" data-act="noop"><div class="e">${p[0]}</div><div class="m"><b>${p[1]}</b><small>${p[2]}</small></div></div>`).join('')}</div>
+   <div class="sec" style="margin:10px 0 0">Suggestions</div><div class="tiles">${A.rides.map(q=>`<div data-act="noop"><i>${q.e}</i>${q.n}</div>`).join('')}</div></div>
+   <div class="mapbox" style="margin-top:10px">${mapSvg({pulse:1,drop:false})}</div></div>${cnav(0)}`;
+  else if(sk==='ola')h=`${burgerHead(A.name)}<div class="mapbox">${mapSvg({pulse:1,drop:false})}</div>
+   <div class="panel"><div class="where" data-act="open-where">🔍 <span>Where to?</span></div>
+   <div class="chipsr"><div data-act="noop">🏠 Home</div><div data-act="noop">🏢 Work</div><div data-act="noop">🕒 Ride Later</div></div>
+   <div class="tiles">${[['🏍️','Bike'],['🛺','Auto'],['🚗','Mini'],['🚘','Prime'],['🧳','Rentals'],['🛣️','Outstation']].map(t=>`<div data-act="noop"><i>${t[0]}</i>${t[1]}</div>`).join('')}</div></div>`;
+  else h=`${burgerHead(A.name)}<div class="tabs3">${[['bike','🏍️ Bike'],['auto','🛺 Auto'],['cab','🚗 Cab']].map(t=>`<div class="${st.vt===t[0]?'on':''}" data-act="vt:${t[0]}">${t[1]}</div>`).join('')}</div>
+   <div class="mapbox">${mapSvg({pulse:1,drop:false})}</div>
+   <div class="panel"><div class="where" data-act="open-where">🔍 <span>Where are you going?</span></div>
+   <div class="chipsr"><div data-act="noop">🏠 Home</div><div data-act="noop">🏢 Work</div><div data-act="noop">⭐ Favourites</div></div>
+   <div class="sec" style="margin:10px 0 4px">Travel</div><div class="tiles">${[['✈️','Flights'],['🏨','Hotels'],['🚌','Bus'],['🚆','Train']].map(t=>`<div data-act="noop"><i>${t[0]}</i>${t[1]}</div>`).join('')}</div></div>`;
+  break;
+ case'search':h=`${cabHead(F.plan,'back-home')}
+  <div class="fld" data-act="edit-pickup"><i class="dot g"></i><div style="flex:1"><small>Pickup</small><b ${st.pickup.bad?'style="color:#b91c1c"':''}>${st.pickup.n}</b>${st.pickup.bad?'<small style="color:#b91c1c">⚠ Far from your gate? Tap to change</small>':''}</div><span>✏️</span></div>
+  <div class="fld"><i class="dot r"></i><input id="dq" placeholder="${F.srch}" oninput="filt()" autocomplete="off">${sk==='uber'?'<span class="now" style="background:#f3f4f6;border-radius:99px;padding:3px 10px;font-size:13px">Now ▾</span>':''}</div>
+  <div id="sugg">${suggList('')}</div>`;break;
+ case'pickup':h=`${cabHead('Set pickup point','back-search')}<div class="mapbox s">${mapSvg({drop:false,pulse:1,pin:st.pickup.bad?{x:130,y:100}:{x:60,y:170},badpin:st.pickup.bad})}</div>
+  ${PICKS.map((p,i)=>`<div class="li" data-act="pick:${i}"><div class="e">${p.e}</div><div class="m"><b>${p.n}</b><small>${p.s}</small></div></div>`).join('')}`;break;
+ case'options':{const rs=ridesFor(st);
+  const foot=`<div class="payrow" data-act="pay-sheet"><span>${st.pay==='cash'?'💵 Cash':st.pay==='upi'?'📲 UPI':'👛 Wallet'}</span><span>Change ▾</span></div><div class="big" data-act="${sk==='uber'?'choose':'book'}">${r?F.bookTpl(r):(sk==='uber'?'Choose a ride':'Select a ride')}${r&&sk!=='uber'?' · ₹'+r.p:''}</div>`;
+  const list=rs.map(q=>`<div class="ride ${st.ride===q.id?'sel':''}" data-act="ride:${q.id}"><i>${q.e}</i><div class="m"><b>${q.n}</b><small>${q.t} min away · ${q.d}</small></div><b>₹${q.p}</b></div>`).join('');
+  if(sk==='uber')h=`${cabHead('','back-search').replace('<b></b>','<b>'+st.drop.n+'</b>')}<div class="mapbox s">${mapSvg({route:1})}</div><div class="sheetbox"><h4>Choose a ride</h4><div style="flex:1;overflow:auto">${list}</div>${foot}</div>`;
+  else if(sk==='ola')h=`${cabHead('Select ride','back-search')}<div class="mapbox s" style="height:120px">${mapSvg({route:1,rc:'#9ccc1a'})}</div><div class="chipsr" style="padding:8px 12px 0"><div style="background:#111;color:#fff">Ride Now</div><div data-act="noop">Ride Later</div></div><div style="padding:6px 14px;font-size:13px;color:#555">📍 ${st.pickup.n} → 🏁 ${st.drop.n}</div><div style="flex:1;overflow:auto">${list}</div>${foot}`;
+  else h=`${cabHead('Select ride','back-search')}<div class="tabs3">${[['bike','🏍️ Bike'],['auto','🛺 Auto'],['cab','🚗 Cab']].map(t=>`<div class="${st.vt===t[0]?'on':''}" data-act="vt:${t[0]}">${t[1]}</div>`).join('')}</div><div class="mapbox s" style="height:110px">${mapSvg({route:1})}</div><div style="padding:6px 14px;font-size:13px;color:#555">📍 ${st.pickup.n} → 🏁 ${st.drop.n}</div><div style="flex:1;overflow:auto">${list}</div>${foot}`;
+  break}
+ case'confirm':h=`${cabHead('Confirm pickup','back-search')}<div class="mapbox">${mapSvg({pulse:1,drop:false,pin:st.pickup.bad?{x:130,y:100}:{x:60,y:170},badpin:st.pickup.bad})}</div>
+  <div class="panel"><div style="color:#666;font-size:13px">Your {D} will meet you here</div>
+  <div class="fld" data-act="edit-pickup" style="padding:10px 0"><i class="dot g"></i><div style="flex:1"><b ${st.pickup.bad?'style="color:#b91c1c"':''}>${st.pickup.n}</b>${st.pickup.bad?'<small style="color:#b91c1c">⚠ This is not your gate. Tap to change.</small>':''}</div><span>✏️</span></div></div>
+  <div class="big" data-act="confirm-pickup">Confirm pickup</div>`.replace('{D}',F.D);break;
+ case'finding':{const t=sk==='uber'?'Looking for nearby drivers':sk==='ola'?'Finding your ride…':'Looking for Captains nearby…';
+  h=`<div class="mapbox">${mapSvg({pulse:1,route:1,rc:A.dark})}</div><div class="panel" style="padding-bottom:12px"><h3 style="margin:0">${t}</h3><div class="pbar"><i></i></div><small style="color:#666">${r.n} · ${st.pickup.n} → ${st.drop.n}</small></div>
+  <div class="big gray" data-act="cancel-finding">${sk==='uber'?'Cancel':sk==='ola'?'Cancel Ride':'Cancel'}</div>`;break}
+ case'assigned':{const late=st.stuckNow;const title=sk==='uber'?(st.arrived?'Your driver has arrived':'Meet at the pickup point · '+st.eta+' min'):sk==='ola'?(st.arrived?'Driver has arrived':'Driver arriving in '+st.eta+' min'):(st.arrived?'Captain has arrived':'Captain is on the way · '+st.eta+' min');
+  h=`<div class="banner ${late?'w':''}">${late?'⚠ '+(F.D[0].toUpperCase()+F.D.slice(1))+' is not moving · '+st.eta+' min away':title}</div>
+  <div class="mapbox s" style="height:120px">${mapSvg({car:'drv',t:st.prog,emoji:r.e,drop:false})}</div>
+  <div class="scr"><div class="card"><div class="drv"><div class="av">🧑</div><div style="flex:1"><b>${sk==='rapido'?'Suresh (Captain)':'Ramesh Kumar'}</b> ⭐ 4.8<small style="display:block;color:#666">${r.veh}</small>
+  <div class="plate ${st.plate?'ok':''}" data-act="verify-plate">UP 32 AB 4821 ${st.plate?'✔':''}</div></div></div>
+  ${sk==='rapido'?`<div class="pinbox"><span>Your PIN<br><small style="color:#666">Same for every ride</small></span><b>4821</b></div>`:`<div class="otp"><span>${F.P==='PIN'?'Start PIN':'Secure OTP'}<br><small style="opacity:.7">Tell the driver only after you sit inside</small></span><b>4821</b></div>`}</div>
+  ${st.shared?'<div class="ok" style="margin:0 12px">✔ Trip shared with family</div>':''}
+  ${st.arrived?`<div class="big" data-act="otp-told">I told the ${F.D} the ${F.P}</div>`:''}
+  <div class="acts"><div data-act="call"><i>📞</i>Call</div><div data-act="msg"><i>💬</i>Message</div><div data-act="share"><i>🔗</i>Share trip</div>${F.menu?'<div data-act="menu"><i>⋮</i>More</div>':`<div data-act="cancel"><i>✖️</i>${F.cancel}</div>`}</div></div>`;break}
+ case'trip':h=`<div class="banner">On the way to ${st.drop.n} · ${Math.max(1,Math.round(10-st.tripP*10))} min left</div>
+  <div class="mapbox">${mapSvg({car:'trip',t:st.tripP,emoji:r.e,route:1,rc:A.dark})}</div>
+  <div class="acts" style="padding-top:10px"><div data-act="share"><i>🔗</i>Share trip</div><div data-act="sos" style="color:#b91c1c"><i>🆘</i>SOS</div><div data-act="noop"><i>📝</i>Change drop</div></div>`;break;
+ case'done':{const f=r.p;h=`<div class="scr"><div class="cent" style="padding-bottom:6px"><div class="big-e">🏁</div><h2 style="margin:4px 0">You have arrived</h2><div style="font-size:34px;font-weight:800">₹${f}</div><small style="color:#666">Pay in ${st.pay==='cash'?'cash':'UPI'}</small></div>
+  ${st.extra&&!st.paid?`<div class="bubble">🧑 <b>${F.D[0].toUpperCase()+F.D.slice(1)} says:</b> “Madam, pay ₹${f+68}. AC and waiting charge is extra.”</div>`:''}
+  <div class="lnk" data-act="fare">See fare details ${st.fareOpen?'▲':'▼'}</div>
+  ${st.fareOpen?`<div class="card"><div class="row"><span>Trip fare</span><span>₹${f-24}</span></div><div class="row"><span>Tolls & taxes</span><span>₹14</span></div><div class="row"><span>Booking fee</span><span>₹10</span></div><div class="row t"><span>Total</span><span>₹${f}</span></div><small style="color:#666">Everything is included. No extra cash needed.</small></div>`:''}
+  ${!st.paid?`<div class="big grn" data-act="paid-cash">${st.pay==='cash'?'I paid ₹'+f+' cash':'Payment done ✔ Continue'}</div>${st.extra?`<div class="big red" data-act="pay-extra">Pay ₹${f+68} as the ${F.D} asks</div>`:''}`
+  :`<div class="cent" style="padding:6px"><b>Rate your ${F.D}</b><div class="stars">${[1,2,3,4,5].map(i=>`<span class="${st.rated>=i?'on':''}" data-act="star:${i}">⭐</span>`).join('')}</div></div><div class="big dark" data-act="finish">Done</div>`}
+  <div class="lnk" data-act="help">Help</div></div>`;break}
+ case'cancelled':h=`${sk==='uber'?'':burgerHead(A.name)}<div class="cent"><div class="big-e">${st.fee?'⚠️':'✅'}</div><h2>Ride cancelled</h2>
+  ${st.fee?`<div class="warn">A cancellation fee of ₹${st.fee} was charged.</div>`:`<div class="ok">No cancellation fee. You can book again anytime.</div>`}</div>
+  <div class="big" data-act="rebook">Book again</div><div style="flex:1"></div>${sk==='uber'?cnav(0):''}`;break;
+ case'help':h=`${cabHead('Help','help-ok')}<div class="scr">`+(st.h===0?`<div class="sec" style="margin:12px 14px 0">What went wrong with your trip?</div>
+  ${[['extra','💸','asked for extra money'],['late','⏳','was late'],['fare','🧾','Fare is wrong'],['safe','🛡️','I felt unsafe']].map(i=>`<div class="li" data-act="issue:${i[0]}"><div class="e">${i[1]}</div><div class="m"><b>${(i[0]==='extra'||i[0]==='late')?F.D[0].toUpperCase()+F.D.slice(1)+' '+i[2]:i[2]}</b></div></div>`).join('')}`
+  :st.h===1?`<div class="card"><b>Tell us more</b><p style="color:#666">The ${F.D} asked for money not shown in the app. (In a real app you can type here.)</p></div><div class="big dark" data-act="report-submit">Submit report</div>`
+  :`<div class="cent"><div class="big-e">✅</div><h2>Thank you</h2><p>We received your report and will look into it.</p></div><div class="big" data-act="help-ok">Okay</div>`)+`</div>`;break;
+ case'rides':h=`${cabHead(F.TAB,'back-home')}<div class="scr"><div class="sec" style="margin:12px 14px 4px">Past</div>
+  <div class="card" data-act="trip-open" style="cursor:pointer"><b>${st.drop.n}</b><div style="color:#666;font-size:13px">Today · ${rideOf(st).n}</div><div style="color:#b91c1c;font-weight:700;margin-top:4px">Cancelled · fee ₹${st.fee||F.fee}</div></div>
+  <div class="card" data-act="noop" style="cursor:pointer"><b>Railway Station</b><div style="color:#666;font-size:13px">Yesterday · Completed · ₹${rideOf(st).p}</div></div></div>`;break;
+ case'tripdetail':h=`${cabHead('Trip details','rides-tab')}<div class="scr"><div class="card"><b>${st.drop.n}</b><div class="row"><span>Status</span><span>Cancelled</span></div><div class="row"><span>Cancellation fee</span><span style="color:#b91c1c">₹${st.fee||F.fee}</span></div></div>
+  <div class="big dark" data-act="help-fee">Help with this trip</div></div>`;break;
+ case'waiver':h=`${cabHead('Help','rides-tab')}<div class="scr">`+(st.w===0?`<div class="sec" style="margin:12px 14px 0">Choose an issue</div><div class="li" data-act="waiver-open"><div class="e">🧾</div><div class="m"><b>${F.waiver}</b></div></div><div class="li" data-act="noop"><div class="e">💸</div><div class="m"><b>Fare issue</b></div></div><div class="li" data-act="noop"><div class="e">🛡️</div><div class="m"><b>Safety issue</b></div></div>`
+  :st.w===1?`<div class="sec" style="margin:12px 14px 0">Why should the fee be removed?</div>${[['late',F.D[0].toUpperCase()+F.D.slice(1)+' was late or not moving'],['asked',F.D[0].toUpperCase()+F.D.slice(1)+' asked me to cancel'],['other','Other']].map(o=>`<div class="li" data-act="waiver:${o[0]}"><div class="e">${st.wr===o[0]?'✅':'⚪'}</div><div class="m"><b>${o[1]}</b></div></div>`).join('')}<div class="big dark" data-act="waiver-submit">Submit</div>`
+  :`<div class="cent"><div class="big-e">✅</div><h2>Request sent</h2><p>We will review your fee. If it is approved, ₹${st.fee||F.fee} is returned to you.</p></div>`)+`</div>`;break;
+ }
+ return h;
+}
+function suggList(q){q=q.toLowerCase();return PLACES.map((p,i)=>({p,i})).filter(o=>o.p.n.toLowerCase().includes(q)).map(o=>`<div class="li" data-act="drop:${o.i}"><div class="e">${o.p.e}</div><div class="m"><b>${o.p.n}</b><small>${o.p.s}</small></div></div>`).join('')||'<div class="li"><small>No match. Try “City”.</small></div>'}
+function filt(){const s=$('sugg');if(s){s.innerHTML=suggList($('dq').value);applyHl()}}
+
+function cabSheet(){
+ const st=S.st,A=app(),F=A.f;if(!st.sheet)return'';
+ const wrap=b=>`<div class="shade" data-act="sheet-close"></div><div class="sheet">${b}</div>`;
+ switch(st.sheet){
+ case'pay':return wrap(`<h3>Payment method</h3>${[['cash','💵 Cash'],['upi','📲 UPI'],['wallet','👛 Wallet']].map(p=>`<div class="opt ${st.pay===p[0]?'sel':''}" data-act="paym:${p[0]}">${p[1]}<span>${st.pay===p[0]?'✔':''}</span></div>`).join('')}`);
+ case'menu':return wrap(`<h3>Ride options</h3><div class="opt" data-act="share">🔗 Share my trip</div><div class="opt" data-act="cancel" style="color:#b91c1c">✖️ Cancel ride</div>`);
+ case'side':return wrap(`<h3>${A.name}</h3><div class="opt" data-act="rides-tab">🕘 ${F.TAB}</div><div class="opt" data-act="noop">💳 Payments</div><div class="opt" data-act="noop">🎁 Offers</div><div class="opt" data-act="noop">❓ Help</div>`);
+ case'cancelf':return wrap(`<h3>${F.menu?'Cancel ride?':'Why are you cancelling?'}</h3><small style="color:#666">Please choose a reason</small>${F.reasons.filter(r=>r[0]!=='driverasked'&&r[0]!=='nomove'&&r[0]!=='nocontact').concat(F.reasons.filter(r=>r[0]==='nocontact')).map(r=>`<div class="opt ${st.reason===r[0]?'sel':''}" data-act="reason:${r[0]}">${r[1]}<span>${st.reason===r[0]?'✔':''}</span></div>`).join('')}<div class="ok">✔ No ${F.D} has been assigned, so cancelling is free.</div><div class="big red" data-act="cancel-confirm">${F.menu?'Yes, cancel':'Yes, Cancel'}</div><div class="big gray" data-act="keep">${F.menu?'No':'Keep searching'}</div>`);
+ case'cancel':{const fee=feeNow(st);
+  return wrap(`<h3>${F.menu?'Cancel ride?':'Why are you cancelling?'}</h3>${F.menu?'<small style="color:#666">Reason (optional, but it helps if you want a fee waived)</small>':''}${F.reasons.map(r=>`<div class="opt ${st.reason===r[0]?'sel':''}" data-act="reason:${r[0]}">${r[1]}<span>${st.reason===r[0]?'✔':''}</span></div>`).join('')}
+  ${fee?`<div class="warn">⚠ Cancellation fee: ₹${fee}. The ${F.D} has already been on the way for ${st.minutes} minutes.</div>`:`<div class="ok">✔ Cancellation fee: ₹0${st.stuckNow?' — the '+F.D+' is late':st.reason==='driverasked'?' — the '+F.D+' asked you to cancel':''}</div>`}
+  <div class="big red" data-act="cancel-confirm">${F.menu?'Yes, cancel':(fee?'Cancel anyway':'Cancel ride')}</div><div class="big gray" data-act="keep">${F.menu?'No':'Keep my ride'}</div>`)}
+ case'call':return wrap(`<div class="cent"><div class="big-e">📞</div><h3>${F.D[0].toUpperCase()+F.D.slice(1)}</h3>${st.cp?(S.sc.stuck?'<p style="color:#b91c1c"><b>No answer.</b> The '+F.D+' is not picking up.</p>':'<p style="color:#065f46">“I am coming, 2 minutes!”</p>'):'<p>Calling…</p>'}</div><div class="big red" data-act="call-end">End call</div>`);
+ case'msg':return wrap(`<h3>Message ${F.D}</h3>${['I am at the gate','Please call me','I am wearing a blue shirt'].map((m,i)=>`<div class="opt" data-act="qm:${i}">${m}</div>`).join('')}`);
+ case'share':return wrap(`<h3>Share live trip with…</h3>${['Papa','Mummy','Sibling'].map((m,i)=>`<div class="opt" data-act="share-to:${i}">👤 ${m}<span>Send</span></div>`).join('')}`);
+ case'sos':return wrap(`<h3>🆘 Emergency</h3><p>In a real app this alerts the police and your family. Use it only in a real emergency. For practice, just close it.</p><div class="big gray" data-act="sheet-close">Close</div>`);
+ }return''}
+function cabOverlay(){const st=S.st,F=app().f;if(!st.drvcall)return'';
+ return`<div class="call"><div style="font-size:50px">📞</div><b style="font-size:20px">${F.D[0].toUpperCase()+F.D.slice(1)} is calling…</b><div class="bubble">“Madam, cancel this ride. I will take you for ₹${rideOf(st).p-30} cash, cheaper than the app. Don’t worry.”</div><button style="background:#dc2626;color:#fff" data-act="decline-call">Decline</button><button style="background:#16a34a;color:#fff" data-act="accept-offline">Say yes, go offline</button></div>`}
+
+/* ============ FOOD SCREENS ============ */
+function foodScreen(){
+ const st=S.st,A=app(),F=A.f,sk=A.sk,R=RESTS[st.rest],b=bill(st);
+ const head=(t,back)=>`<div class="ah l"><span data-act="${back}">←</span><b>${t}</b></div>`;
+ const cartbar=(nonav)=>b.n?`<div class="cartbar ${nonav?'nonav':''}" data-act="cart">${sk==='swiggy'?`<span>${b.n} Item${b.n>1?'s':''} | ₹${b.sub}</span><span>${F.cartLbl} ›</span>`:`<span>${F.cartLbl} · ${b.n} item${b.n>1?'s':''}</span><span>₹${b.sub} ›</span>`}</div>`:'';
+ const polText=`<div class="pol"><b>Cancellation policy:</b> You can cancel free of charge within 60 seconds of placing the order. After that, up to 100% of the order amount may be charged. An order cannot be cancelled once the restaurant confirms it.</div>`;
+ let h='';
+ switch(st.screen){
+ case'home':
+  if(sk==='swiggy')h=`<div class="ah l"><div style="flex:1"><b>📍 Home ▾</b><div style="font-size:12px;color:#666">Green Apartments, Sector 5</div></div><span>👤</span></div>
+   <div class="scr"><div class="tabs3">${['Food','Instamart','Dineout'].map((t,i)=>`<div class="${i===0?'on':''}" data-act="noop">${t}</div>`).join('')}</div>
+   <div class="fsearch" data-act="noop">🔍 Search for restaurants and food</div>
+   <div class="sec" style="margin:6px 14px">What’s on your mind?</div><div class="circ">${[['🍕','Pizza'],['🍔','Burgers'],['🍛','Biryani'],['🥞','Dosa'],['🍰','Cakes']].map(c=>`<div data-act="noop"><i>${c[0]}</i>${c[1]}</div>`).join('')}</div>
+   <div class="sec" style="margin:6px 14px">Restaurants to explore</div><div class="chips"><span data-act="noop">Filter ⚙</span><span data-act="noop">Fast delivery</span><span data-act="noop">Pure Veg</span><span data-act="noop">Rating 4.0+</span></div>
+   ${RESTS.map((r,i)=>`<div class="swc" data-act="rest:${i}"><div class="im">${r.e}<div class="rib">${r.off||'Popular nearby'}</div></div><div class="tx"><b>${r.n}</b> <span class="rat">★ ${r.r}</span><small>${r.t} · ${r.c}</small></div></div>`).join('')}<div style="height:70px"></div></div>${cartbar(1)}`;
+  else h=`<div class="ah l"><div style="flex:1"><b>📍 Home ▾</b><div style="font-size:12px;color:#666">Green Apartments, Sector 5</div></div><span>👤</span></div>
+   <div class="scr"><div class="fsearch" data-act="noop" style="display:flex;justify-content:space-between"><span>🔍 Search “biryani”</span><span>🎤</span></div>
+   <div class="tabs3" style="border:0">${['Delivery','Dining'].map((t,i)=>`<div class="${i===0?'on':''}" data-act="noop">${t}</div>`).join('')}</div>
+   <div class="sec" style="margin:6px 14px 2px">Order again</div><div class="circ">${[['🍛','Thali'],['🥞','Dosa']].map(c=>`<div data-act="noop"><i style="background:#fee2e2">${c[0]}</i>${c[1]}</div>`).join('')}</div>
+   <div class="sec" style="margin:6px 14px 2px">Top restaurants near you</div>
+   ${RESTS.map((r,i)=>`<div class="zmc" data-act="rest:${i}"><div class="pic">${r.e}</div><div><b>${r.n}</b> <span class="rat">${r.r} ★</span><small>${r.c}</small><small>${r.t} · ₹250 for one</small>${r.off?`<span class="of">🏷 ${r.off}</span>`:''}</div></div>`).join('')}<div style="height:70px"></div></div>${cartbar()}
+   <div class="nav">${[['🛵','Order'],['🍽️','Go out'],['🥇','Gold'],['🔍','Search'],['👤','Profile']].map((t,i)=>`<div class="${i===0?'on':''}" data-act="noop"><i>${t[0]}</i>${t[1]}</div>`).join('')}</div>`;
+  break;
+ case'rest':h=`${head(R.n,'back-food')}<div class="scr"><div style="padding:10px 14px;color:#666;font-size:14px">${R.c} · <span class="rat">${sk==='swiggy'?'★ ':''}${R.r}${sk==='swiggy'?'':' ★'}</span> · ${R.t}</div>
+  ${sk==='zomato'?'<div class="tabs3"><div class="on" data-act="noop">Order Online</div><div data-act="noop">Reviews</div><div data-act="noop">Photos</div></div>':'<div class="chips" style="padding-top:6px"><span data-act="noop">🥦 Veg</span><span data-act="noop">Bestseller</span></div>'}
+  ${R.menu.map((m,i)=>`<div class="mi"><div class="m"><span class="vg"></span><b>${m.n}</b><small>₹${m.p} · ${m.d}</small></div>${st.cart[i]?`<div class="step"><span data-act="dec:${i}">−</span><b>${st.cart[i]}</b><span data-act="inc:${i}">+</span></div>`:`<button class="add" data-act="add:${i}">ADD</button>`}</div>`).join('')}<div style="height:70px"></div></div>
+  ${cartbar(1)}`;break;
+ case'cart':h=`${head(R.n,'back-food')}<div class="scr">
+  <div class="card"><b>Your items</b>${Object.keys(st.cart).map(i=>`<div class="mi" style="padding:8px 0"><div class="m"><span class="vg"></span>${R.menu[i].n}<small>₹${R.menu[i].p}</small></div><div class="step"><span data-act="dec:${i}">−</span><b>${st.cart[i]}</b><span data-act="inc:${i}">+</span></div></div>`).join('')}</div>
+  <div class="card" data-act="coupon-open" style="cursor:pointer;display:flex;justify-content:space-between">${st.coupon?`<span>🏷 <b>${st.coupon}</b> applied</span><span style="color:#16a34a">You save ₹${b.disc||30}</span>`:`<span>🏷 ${sk==='swiggy'?'APPLY COUPON':'Apply coupon'}</span><span>›</span>`}</div>
+  <div class="card"><b>Delivery address</b>${ADDR.map((a,i)=>`<div class="li" style="padding:8px 0" data-act="addr:${i}"><div class="e">${i?'🏢':'🏠'}</div><div class="m"><b>${a.n}</b><small>${a.s}</small></div><span>${st.addr===i?'✅':'⚪'}</span></div>`).join('')}</div>
+  ${F.sepPay?'':`<div class="card"><b>Pay using</b>${[['upi','📲','UPI (pay now)'],['cod','💵','Cash on delivery'],['card','💳','Card']].map(p=>`<div class="li" style="padding:8px 0" data-act="paym:${p[0]}"><div class="e">${p[1]}</div><div class="m"><b>${p[2]}</b></div><span>${st.pay===p[0]?'✅':'⚪'}</span></div>`).join('')}</div>`}
+  <div class="card"><b>Bill Details</b><div class="row"><span>Item total</span><span>₹${b.sub}</span></div><div class="row"><span>Delivery fee</span><span>${b.del?'₹'+b.del:'FREE'}</span></div><div class="row"><span>Taxes</span><span>₹${b.tax}</span></div>${b.disc?`<div class="row" style="color:#16a34a"><span>Coupon discount</span><span>−₹${b.disc}</span></div>`:''}<div class="row t"><span>To pay</span><span>₹${b.total}</span></div></div>${polText}</div>
+  <div class="big" data-act="place" style="margin-bottom:12px">${F.PLACE} · ₹${b.total}</div>`;break;
+ case'pay':h=`${head('Payment options','back-food').replace('back-food','cart')}<div class="scr"><div style="padding:10px 14px;color:#666">To pay: <b>₹${b.total}</b></div>
+  <div class="card">${[['upi','📲','UPI (pay now)'],['cod','💵','Pay on delivery (cash)'],['card','💳','Credit / debit card']].map(p=>`<div class="li" style="padding:10px 0" data-act="paym:${p[0]}"><div class="e">${p[1]}</div><div class="m"><b>${p[2]}</b></div><span>${st.pay===p[0]?'✅':'⚪'}</span></div>`).join('')}</div><div class="pol">Pay on delivery may not be available for some restaurants or cities.</div></div>
+  <div class="big" data-act="pay-now">${st.pay==='cod'?'Place Order':'Pay ₹'+b.total}</div>`;break;
+ case'track':{const steps=['Confirmed','Preparing','On the way','Delivered'];
+  h=`<div class="ah l"><span data-act="noop">←</span><b>${R.n}</b><span class="sp"></span><span data-act="help" style="font-size:14px;color:#2563eb">${F.HELP}</span></div><div class="scr">
+  <div class="etab ${st.late?'w':''}">${st.status===0?'⏳ Waiting for the restaurant to confirm…':st.late?'⚠ Running late · now '+st.eta+' min':'🕒 Arriving in '+st.eta+' min'}</div>
+  ${st.status===0?`<div style="padding:4px 14px"><span class="free">Free cancellation: first 60 seconds</span></div>`:''}
+  <div class="tl">${steps.map((s,i)=>`<div class="${st.status>=i&&(i>0||st.status>0||true)?'on':''}"><i>${st.status>i?'✓':i+1}</i>${s}</div>`).join('')}</div>
+  <div class="mapbox s">${mapSvg({car:st.status>=2?'drv':null,t:st.rp,emoji:'🛵',drop:false})}</div>
+  ${st.status>=2?`<div class="card"><div class="drv"><div class="av">🛵</div><div style="flex:1"><b>Suresh (delivery partner)</b><small style="display:block;color:#666">⭐ 4.7 · Carrying your order</small></div></div></div>`:''}
+  <div class="acts" style="padding-top:8px"><div data-act="call-rider"><i>📞</i>Call</div><div data-act="help"><i>❓</i>${F.HELP}</div></div>
+  <div class="card"><b>Order summary</b>${Object.keys(st.cart).map(i=>`<div class="row"><span>${st.cart[i]} × ${R.menu[i].n}</span><span>₹${R.menu[i].p*st.cart[i]}</span></div>`).join('')}<div class="row t"><span>Total (${st.pay==='cod'?'Cash on delivery':'Paid by UPI'})</span><span>₹${st.total||b.total}</span></div></div></div>`;break}
+ case'delivered':{const tot=st.total||b.total;h=`<div class="scr"><div class="cent" style="padding-bottom:6px"><div class="big-e">🎉</div><h2>Order delivered!</h2><p style="color:#666">${R.n}</p></div>
+  ${!st.paid&&st.pay==='cod'?`<div class="warn" style="margin:0 12px">💵 Pay <b>₹${tot}</b> to the delivery partner.</div><div class="big grn" data-act="pay-rider">I paid the rider ₹${tot}</div>`
+  :`<div class="cent" style="padding:6px"><b>Rate your order</b><div class="stars">${[1,2,3,4,5].map(i=>`<span class="${st.rated>=i?'on':''}" data-act="star:${i}">⭐</span>`).join('')}</div></div><div class="big dark" data-act="finish">Done</div>`}
+  <div class="lnk" data-act="help">Report a problem</div></div>`;break}
+ case'cancelledf':h=`<div class="cent"><div class="big-e">${st.refund?'✅':'⚠️'}</div><h2>Order cancelled</h2>${st.refund?`<div class="ok">Full refund of ₹${st.total||b.total} will reach you soon.</div>`:`<div class="warn">The restaurant had already confirmed, so no refund.</div>`}</div><div class="big" data-act="rebook">Back to home</div>`;break;
+ case'help':{const tot=st.total||b.total;const live=st.status<3;
+  h=`${head(F.HELP,'help-ok')}<div class="scr"><div class="card" style="background:#f9fafb"><b>${R.n}</b><div style="color:#666;font-size:14px">${Object.keys(st.cart).map(i=>st.cart[i]+'× '+R.menu[i].n).join(', ')} · ₹${tot}</div></div>`+
+  (st.h===0?`<div class="sec" style="margin:8px 14px 0">What do you need help with?</div>
+   ${live?`<div class="li" data-act="help-cancel"><div class="e">✖️</div><div class="m"><b>I want to cancel my order</b></div></div>`:''}
+   ${[['late','🕒','Order is late'],['missing','📦','Items missing'],['wrong','🔄','Wrong items received'],['quality','🥶','Food quality problem']].map(i=>`<div class="li" data-act="issue:${i[0]}"><div class="e">${i[1]}</div><div class="m"><b>${i[2]}</b></div></div>`).join('')}`
+  :st.h===1?(st.issue==='cancel'?`<div class="chat"><div class="bot">Sorry to see you want to cancel. Why do you want to cancel?</div>${FOOD_REASONS.map(r=>`<div class="opt-r li" style="border:1px solid #e5e7eb;border-radius:12px" data-act="reason:${r[0]}"><div class="m"><b>${r[1]}</b></div><span>${st.reason===r[0]?'✅':'⚪'}</span></div>`).join('')}
+    ${st.reason?(st.status===0&&st.win>0?`<div class="ok">✔ The restaurant has not confirmed yet. You get a <b>full refund</b>.</div>`:`<div class="warn">⚠ The restaurant has already confirmed. Cancelling now can cost up to 100% of the order.</div>`)+`<div class="big red" data-act="cancel-confirm" style="margin:4px 0">Yes, I want to cancel my order</div><div class="big gray" data-act="keep" style="margin:4px 0">No, keep my order</div>`:''}</div>`
+   :st.issue==='missing'?`<div class="sec" style="margin:12px 14px 0">Which item was missing?</div>${Object.keys(st.cart).map(i=>`<div class="li" data-act="itm:${i}"><div class="e">${st.itm==i?'✅':'⚪'}</div><div class="m"><b>${R.menu[i].n}</b></div></div>`).join('')}<div class="card" style="color:#666">📷 Add a photo (helps your claim)</div><div class="big dark" data-act="issue-submit">Submit</div>`
+   :`<div class="card"><b>Tell us more</b><p style="color:#666">${st.issue==='late'?'Your order is running late. (In a real app you can type here.)':'Describe the problem. (In a real app you can type here.)'}</p></div><div class="big dark" data-act="issue-submit">Submit</div>`)
+  :`<div class="cent"><div class="big-e">✅</div><h2>Thank you</h2><div class="ok">${st.issue==='late'?'Sorry for the delay! We contacted the rider and added ₹50 credit to your account.':st.issue==='missing'?'Sorry! A refund of ₹'+(st.itm!=null?RESTS[st.rest].menu[st.itm].p:0)+' for the missing item is on its way to you.':'We are sorry. Our team will look into it.'}</div></div><div class="big" data-act="help-ok">Okay</div>`)+`</div>`;break}
+ }
+ return h}
+
+function foodSheet(){
+ const st=S.st,b=bill(st);if(!st.sheet)return'';
+ const wrap=x=>`<div class="shade" data-act="sheet-close"></div><div class="sheet">${x}</div>`;
+ switch(st.sheet){
+ case'coupon':return wrap(`<h3>Apply coupon</h3>${COUPONS.map(c=>{const ok=b.sub>=c.min;return`<div class="opt" style="${ok?'':'opacity:.5'}" data-act="coupon:${c.c}"><span><b>${c.c}</b><br><small>${c.d} · orders above ₹${c.min}${ok?'':' — add ₹'+(c.min-b.sub)+' more'}</small></span><span>${ok?'APPLY':'🔒'}</span></div>`}).join('')}<small style="color:#666">Only one coupon can be used per order.</small>`);
+ case'upi':return wrap(`<h3>Pay ₹${b.total} with UPI</h3><p>Your UPI app opens. Enter your <b>UPI PIN</b> only in your own UPI app.</p><div class="warn">Nobody from the delivery app will ever ask for your PIN or OTP.</div><div class="big" data-act="upi-pay">Pay ₹${b.total}</div>`);
+ case'call':return wrap(`<div class="cent"><div class="big-e">📞</div><h3>Suresh (rider)</h3>${st.cp?'<p>“Sorry sir, big traffic jam. Will reach in 15 minutes.”</p>':'<p>Calling…</p>'}</div><div class="big red" data-act="call-end">End call</div>`);
+ }return''}
+function foodOverlay(){const st=S.st;if(!st.fake)return'';
+ return`<div class="call"><div style="font-size:50px">📞</div><b style="font-size:20px">Unknown number</b><div class="bubble">“Hello, I am from <b>support</b>. Your payment has failed. To get your refund, tell me the OTP you just got and your UPI PIN.”</div><button style="background:#dc2626;color:#fff" data-act="fake-share">Tell them the OTP</button><button style="background:#16a34a;color:#fff" data-act="fake-hang">Hang up</button></div>`}
+
+/* ============ RENDER ============ */
+function renderAll(){
+ $('top').innerHTML=(view!=='menu'?`<button class="tb" onclick="goBack()">${l('back')}</button>`:'')+`<div class="ttl">${view==='menu'?l('title'):view==='scn'?app().like+' '+l('prac3'):app().like+' · '+tr(S.sc.t)}</div><button class="tb" onclick="setLang()">${lang==='en'?'हिंदी':'English'}</button>`;
+ if(view==='menu')renderMenu();else if(view==='scn')renderScn();else renderSim();
+}
+function renderMenu(){
+ const D=loadDone();
+ const tile=k=>{const a=APPS[k],n=scenariosFor(k).length,d=scenariosFor(k).filter(s=>D[k+':'+s.id]).length;
+  return`<button class="tile" onclick="goApp('${k}')"><div class="ic" style="background:${a.ic}">${a.type==='cab'?'🚖':'🍔'}</div><div><b>${a.like}</b><small>${l('prac2')}</small><small>${d}/${n} ✔</small></div></button>`};
+ $('view').innerHTML=`<div class="wrap"><h1>${l('title')}</h1><p class="lead">${l('lead')}</p>
+ <div class="sec">${l('cabs')}</div><div class="grid">${['ola','uber','rapido'].map(tile).join('')}</div>
+ <div class="sec">${l('food')}</div><div class="grid">${['swiggy','zomato'].map(tile).join('')}</div>
+ <div class="note">ℹ️ ${l('note')}</div></div>`;
+}
+function renderScn(){
+ const a=app(),D=loadDone();
+ $('view').innerHTML=`<div class="wrap"><h1>${a.like} ${l('prac3')}</h1><p class="lead">${l('prac4')}</p>
+ <div class="seg"><button class="${mode==='guided'?'on':''}" onclick="setMode('guided')">${l('guided')}</button><button class="${mode==='free'?'on':''}" onclick="setMode('free')">${l('free')}</button></div>
+ <div class="sec">${l('pickScn')}</div>
+ ${scenariosFor(appKey).map(s=>`<div class="sc"><div class="e">${s.e}</div><div class="m"><b>${tr(s.t)}</b><span class="lv">${s.lv}</span><small>${tr(s.d)}</small>${D[appKey+':'+s.id]?'<small style="color:#16a34a">✔ Completed</small>':''}</div><button class="go" onclick="startScenario('${s.id}')">${l('start')}</button></div>`).join('')}</div>`;
+}
+function renderSim(){
+ const a=app();
+ $('view').innerHTML=`<div class="stage"><div class="phone sk-${a.sk}" id="phone" style="${a.vars}"><div class="sb"><span>9:41</span><em>PRACTICE</em><span>📶 🔋</span></div><div class="app" id="app"></div><div id="ptoast"></div></div><div class="coach" id="coach"></div></div>`;
+ $('phone').addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(t)tap(t.dataset.act)});
+ render();
+}
+function render(){
+ if(view!=='sim'||!S)return;
+ const ap=$('app');if(!ap)return;
+ const sc=ap.querySelector('.scr');const top=sc?sc.scrollTop:0;
+ const cab=app().type==='cab';
+ ap.innerHTML=(cab?cabScreen():foodScreen())+(cab?cabSheet():foodSheet())+(cab?cabOverlay():foodOverlay());
+ const s2=ap.querySelector('.scr');if(s2)s2.scrollTop=top;
+ applyHl();paintCoach();
+}
+function applyHl(){
+ document.querySelectorAll('#app .hl').forEach(e=>e.classList.remove('hl'));
+ if(!S||S.done)return;const step=S.sc.steps[S.step];if(!step||step.x.startsWith('ev:'))return;
+ if(mode==='free'&&!S.showHint)return;
+ const els=[...document.querySelectorAll('#app [data-act]')].filter(e=>match(step.x,e.dataset.act)&&!e.classList.contains('shade'));
+ els.forEach(e=>e.classList.add('hl'));
+ if(els[0])try{els[0].scrollIntoView({block:'nearest'})}catch(e){}
+}
+function showHint(){S.showHint=true;S.hints++;render()}
+function restart(){startScenario(S.sc.id)}
+function again(m){mode=m;startScenario(S.sc.id)}
+function paintCoach(){
+ const c=$('coach');if(!c)return;const sc=S.sc,n=sc.steps.length;
+ const prog=Math.round(S.step/n*100);
+ const waiting=!S.done&&sc.steps[S.step].x.startsWith('ev:');
+ let msg,cls='msg';
+ if(S.done){msg='<b>'+l('wellDone')+'</b><br>'+sub(sc.win)+(mode==='free'?`<br><small>${l('hintsUsed')}: ${S.hints} · ${S.wrong} ${l('wrongTaps')}</small>`:'');cls='msg win'}
+ else if(mode==='guided'||S.showHint||waiting)msg=stepText();
+ else{msg=l('freeMsg');cls='msg free'}
+ c.innerHTML=`<div class="ch"><b>🧑‍🏫</b><b style="flex:1">${tr(sc.t)}</b>${S.done?'':`<span class="pill">${l('step')} ${S.step+1}/${n}</span>`}</div>
+ <div class="bar"><i style="width:${S.done?100:prog}%"></i></div>
+ <div class="goal">🎯 ${l('goal')}: ${sub(sc.goal)}</div><div class="${cls}">${msg}</div>
+ <div class="cb">${S.done?`<button class="pri" onclick="again('${mode}')">${l('again')}</button><button onclick="again('${mode==='guided'?'free':'guided'}')">${mode==='guided'?l('noHints'):l('withHints')}</button><button onclick="goApp(appKey)">${l('menuBtn')}</button>`
+ :`<button onclick="speak()">${l('read')}</button>${mode==='free'&&!waiting?`<button onclick="showHint()">${l('hint')}</button>`:''}${waiting?`<button class="pri" onclick="skip()">${l('skip')}</button>`:''}<button onclick="restart()">${l('restart')}</button>`}</div>`;
+}
+renderAll();
+</script></body></html>
